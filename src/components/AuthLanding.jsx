@@ -1,0 +1,371 @@
+import React, { useState } from 'react';
+import { apiRequest, setStoredToken } from '../utils/api.js';
+import {
+  CircuitMarkIcon,
+  SunIcon,
+  MoonIcon,
+  TimerClockIcon,
+  QuestionBankIcon,
+} from './Icons.jsx';
+
+export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }) {
+  const [roleTab, setRoleTab] = useState('student');
+
+  const classes = bootstrap?.settings?.classes || ['XI Fisika 1'];
+  const [studentName, setStudentName] = useState('');
+  const [studentNis, setStudentNis] = useState('');
+  const [studentClass, setStudentClass] = useState(classes[0] || 'XI Fisika 1');
+  const [tokenCode, setTokenCode] = useState('');
+
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const appName = bootstrap?.settings?.appName || 'FisikaCBT';
+  const schoolName = bootstrap?.settings?.schoolName || 'Laboratorium Evaluasi Fisika';
+  const subjectLabel = bootstrap?.settings?.subjectLabel || 'Fisika Fase F: Rangkaian Listrik';
+  const assessments = bootstrap?.assessments || [];
+
+  async function handleStudentSubmit(e) {
+    e.preventDefault();
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const data = await apiRequest('/api/auth/student/login', {
+        method: 'POST',
+        body: {
+          name: studentName,
+          nis: studentNis,
+          className: studentClass,
+          tokenCode,
+        },
+      });
+      setStoredToken(data.token);
+      onAuthenticated({
+        user: data.user,
+        submissions: data.submissions || [],
+        matchedAssessmentId: data.matchedAssessmentId || null,
+      });
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleTeacherSubmit(e) {
+    e.preventDefault();
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const data = await apiRequest('/api/auth/teacher/login', {
+        method: 'POST',
+        body: { username, password },
+      });
+      setStoredToken(data.token);
+      onAuthenticated({ user: data.user, submissions: [] });
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <a href="#main-login-content" className="skip-link">
+        Lewati ke formulir masuk
+      </a>
+
+      <header className="auth-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span className="sidebar-brand-mark">
+            <CircuitMarkIcon size={19} />
+          </span>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{appName}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              {schoolName}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary btn-compact"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          <span>{theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}</span>
+        </button>
+      </header>
+
+      <main id="main-login-content" className="auth-main">
+        <section style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <span className="badge badge-info mono">{subjectLabel}</span>
+            <h1 style={{ fontSize: 'clamp(1.55rem, 2.8vw, 2.15rem)', marginTop: '10px' }}>
+              Portal Asesmen Diagnostik dan Sumatif Berbasis Komputer
+            </h1>
+            <p style={{ marginTop: '10px', color: 'var(--text-secondary)', fontSize: '0.975rem' }}>
+              Siswa mengerjakan soal sesuai token yang dibagikan di kelas dan menerima hasil nilai
+              beserta pemetaan capaian sesaat setelah mengumpulkan jawaban. Guru mengelola soal,
+              token, serta menganalisis miskonsepsi dan capaian KKTP secara langsung.
+            </p>
+          </div>
+
+          <div className="panel-card">
+            <div className="panel-header">
+              <h2 style={{ fontSize: '1rem' }}>Paket Asesmen Tersedia</h2>
+              <span className="badge badge-info mono">
+                {assessments.filter((a) => a.isActive).length} Aktif
+              </span>
+            </div>
+            <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {assessments.length === 0 ? (
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                  Belum ada paket asesmen yang terdaftar di database.
+                </p>
+              ) : (
+                assessments.map((asmt) => (
+                  <div
+                    key={asmt.id}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-subtle)',
+                      backgroundColor: 'var(--bg-subtle)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{asmt.title}</div>
+                      <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                        {asmt.subtitle}
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '14px',
+                          marginTop: '8px',
+                          fontSize: '0.8125rem',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <QuestionBankIcon size={15} />
+                          <span className="mono">{asmt.questionCount}</span> butir
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <TimerClockIcon size={15} />
+                          <span className="mono">{asmt.durationMinutes}</span> menit
+                        </span>
+                      </div>
+                    </div>
+                    <span className={asmt.isActive ? 'badge badge-success' : 'badge badge-danger'}>
+                      {asmt.isActive ? 'Dibuka' : 'Ditutup'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="auth-card" aria-label="Formulir autentikasi pengguna">
+          <div className="role-tabs" role="tablist" aria-label="Pilih peran pengguna">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={roleTab === 'student'}
+              className={`role-tab ${roleTab === 'student' ? 'is-active' : ''}`}
+              onClick={() => {
+                setRoleTab('student');
+                setErrorMsg('');
+              }}
+            >
+              Ruang Siswa
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={roleTab === 'teacher'}
+              className={`role-tab ${roleTab === 'teacher' ? 'is-active' : ''}`}
+              onClick={() => {
+                setRoleTab('teacher');
+                setErrorMsg('');
+              }}
+            >
+              Dashboard Guru
+            </button>
+          </div>
+
+          {errorMsg && (
+            <div className="alert-banner alert-danger" role="alert" style={{ marginBottom: '16px' }}>
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {roleTab === 'student' ? (
+            <form onSubmit={handleStudentSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.2rem' }}>Masuk Peserta Didik</h2>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                  Isi identitas kelas dan masukkan kode token ujian yang diberikan oleh guru.
+                </p>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="student-name-input">
+                  Nama Lengkap Siswa
+                </label>
+                <input
+                  id="student-name-input"
+                  className="input-control"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Masukkan nama lengkap sesuai daftar hadir"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                <div className="field-group">
+                  <label className="field-label" htmlFor="student-nis-input">
+                    NIS / Nomor Absen
+                  </label>
+                  <input
+                    id="student-nis-input"
+                    className="input-control mono"
+                    type="text"
+                    placeholder="Contoh: 10294"
+                    value={studentNis}
+                    onChange={(e) => setStudentNis(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="student-class-select">
+                    Kelas
+                  </label>
+                  <select
+                    id="student-class-select"
+                    className="select-control"
+                    value={studentClass}
+                    onChange={(e) => setStudentClass(e.target.value)}
+                  >
+                    {classes.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="student-token-input">
+                  Kode Token Ujian
+                </label>
+                <input
+                  id="student-token-input"
+                  className="input-control mono"
+                  type="text"
+                  placeholder="Masukkan kode token dari guru"
+                  value={tokenCode}
+                  onChange={(e) => setTokenCode(e.target.value.toUpperCase())}
+                />
+                <span className="field-hint">
+                  Kosongkan hanya jika kamu sudah pernah mengerjakan ujian dan ingin melihat riwayat nilai.
+                </span>
+              </div>
+
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting ? 'Memverifikasi data siswa...' : 'Masuk ke Ruang Ujian'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleTeacherSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.2rem' }}>Masuk Pengelola Guru</h2>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                  Kelola bank soal, aktifkan token ujian, dan pantau rekap nilai serta miskonsepsi siswa.
+                </p>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="teacher-username-input">
+                  Username Guru
+                </label>
+                <input
+                  id="teacher-username-input"
+                  className="input-control"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="Masukkan username guru"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="teacher-password-input">
+                  Kata Sandi
+                </label>
+                <input
+                  id="teacher-password-input"
+                  className="input-control"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <span className="field-hint">
+                  Akun awal bawaan instalasi lokal: username <code className="mono">guru</code> dan sandi{' '}
+                  <code className="mono">fisika123</code> (dapat diubah di menu Pengaturan).
+                </span>
+              </div>
+
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting ? 'Memeriksa kredensial...' : 'Buka Dashboard Guru'}
+              </button>
+            </form>
+          )}
+        </section>
+      </main>
+
+      <footer
+        style={{
+          padding: '16px 24px',
+          borderTop: '1px solid var(--border-subtle)',
+          backgroundColor: 'var(--bg-surface)',
+          fontSize: '0.8125rem',
+          color: 'var(--text-secondary)',
+          textAlign: 'center',
+        }}
+      >
+        {appName} | {subjectLabel} ({schoolName})
+      </footer>
+    </div>
+  );
+}

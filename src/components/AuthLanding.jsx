@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiRequest, setStoredToken } from '../utils/api.js';
+import { runSafeGsap } from '../utils/motion.js';
 import {
   CircuitMarkIcon,
   SunIcon,
@@ -27,6 +28,50 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const pageRef = useRef(null);
+  const formPanelRef = useRef(null);
+
+  useEffect(() => {
+    return runSafeGsap(pageRef, (gsap) => {
+      gsap.from('.auth-main', {
+        y: 18,
+        opacity: 0,
+        duration: 0.55,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+      gsap.from('.auth-stage-orb, .auth-panel-sphere, .auth-card-sphere', {
+        scale: 0.88,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.08,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+      gsap.from('.gsap-auth-stagger', {
+        y: 14,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.06,
+        delay: 0.12,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    return runSafeGsap(formPanelRef, (gsap) => {
+      gsap.from('.gsap-role-form', {
+        y: 10,
+        opacity: 0,
+        duration: 0.28,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+  }, [roleTab]);
 
   const appName = bootstrap?.settings?.appName || 'FisikaCBT';
   const schoolName = bootstrap?.settings?.schoolName || 'Laboratorium Evaluasi Fisika';
@@ -79,7 +124,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page" ref={pageRef}>
       <a href="#main-login-content" className="skip-link">
         Lewati ke formulir masuk
       </a>
@@ -124,8 +169,9 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
 
             <div className="auth-showcase-content">
               <div>
-                <span className="auth-subject-chip mono">{subjectLabel}</span>
+                <span className="auth-subject-chip mono gsap-auth-stagger">{subjectLabel}</span>
                 <h1
+                  className="gsap-auth-stagger"
                   style={{
                     fontSize: 'clamp(1.5rem, 2.5vw, 2.05rem)',
                     marginTop: '12px',
@@ -135,6 +181,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
                   Portal Asesmen Diagnostik dan Sumatif Berbasis Komputer
                 </h1>
                 <p
+                  className="gsap-auth-stagger"
                   style={{
                     marginTop: '10px',
                     color: '#ffffff',
@@ -149,7 +196,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
                 </p>
               </div>
 
-              <div className="auth-packages-box">
+              <div className="auth-packages-box gsap-auth-stagger">
                 <div className="panel-header">
                   <h2 style={{ fontSize: '1rem' }}>Paket Asesmen Tersedia</h2>
                   <span className="badge badge-info mono">
@@ -225,7 +272,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
           <section className="auth-card" aria-label="Formulir autentikasi pengguna">
             <div className="auth-card-sphere" aria-hidden="true" />
 
-            <div className="auth-card-inner">
+            <div className="auth-card-inner" ref={formPanelRef}>
               <div className="role-tabs" role="tablist" aria-label="Pilih peran pengguna">
                 <button
                   type="button"
@@ -261,6 +308,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
 
               {roleTab === 'student' ? (
                 <form
+                  className="gsap-role-form"
                   onSubmit={handleStudentSubmit}
                   style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                 >
@@ -367,6 +415,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
                 </form>
               ) : (
                 <form
+                  className="gsap-role-form"
                   onSubmit={handleTeacherSubmit}
                   style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                 >

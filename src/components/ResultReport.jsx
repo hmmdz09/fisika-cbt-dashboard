@@ -1,14 +1,31 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   toneToBadgeClass,
   categoryToTone,
   formatDuration,
   formatDateTime,
 } from '../utils/api.js';
+import { runSafeGsap } from '../utils/motion.js';
 import { CheckMarkIcon, AlertTriangleIcon } from './Icons.jsx';
 import { QuestionMedia } from './QuestionMedia.jsx';
 
 export function ResultReport({ submission, isTeacherView = false }) {
+  const reportRef = useRef(null);
+
+  useEffect(() => {
+    if (!submission?.id) return undefined;
+    return runSafeGsap(reportRef, (gsap) => {
+      gsap.from('.gsap-report-section', {
+        y: 12,
+        opacity: 0,
+        duration: 0.34,
+        stagger: 0.06,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+  }, [submission?.id]);
+
   if (!submission || !submission.result) return null;
 
   const { result } = submission;
@@ -17,8 +34,8 @@ export function ResultReport({ submission, isTeacherView = false }) {
   const canSeeSolutions = isTeacherView || submission.showExplanation;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <section className="panel-card" aria-label="Ringkasan hasil asesmen">
+    <div ref={reportRef} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <section className="panel-card gsap-report-section" aria-label="Ringkasan hasil asesmen">
         <div className="panel-header">
           <div>
             <span className="badge badge-info mono" style={{ marginBottom: '6px' }}>

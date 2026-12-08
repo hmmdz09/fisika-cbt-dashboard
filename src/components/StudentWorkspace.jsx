@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   apiRequest,
   getInitials,
@@ -6,6 +6,7 @@ import {
   categoryToTone,
   formatDateTime,
 } from '../utils/api.js';
+import { runSafeGsap } from '../utils/motion.js';
 import {
   CircuitMarkIcon,
   SunIcon,
@@ -48,6 +49,22 @@ export function StudentWorkspace({
   const [tokenInput, setTokenInput] = useState('');
   const [unlocking, setUnlocking] = useState(false);
   const [unlockMsg, setUnlockMsg] = useState({ type: '', text: '' });
+
+  const workspaceRef = useRef(null);
+
+  useEffect(() => {
+    if (activeExamId) return undefined;
+    return runSafeGsap(workspaceRef, (gsap) => {
+      gsap.from('.gsap-student-card', {
+        y: 14,
+        opacity: 0,
+        duration: 0.36,
+        stagger: 0.06,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+  }, [activeExamId, selectedSubmission]);
 
   const appName = bootstrap?.settings?.appName || 'FisikaCBT';
   const subjectLabel = bootstrap?.settings?.subjectLabel || 'Fisika Fase F: Rangkaian Listrik';
@@ -181,7 +198,7 @@ export function StudentWorkspace({
         </div>
       </div>
 
-      <main className="workspace-content has-overlap">
+      <main className="workspace-content has-overlap" ref={workspaceRef}>
         {selectedSubmission ? (
           <ResultReport submission={selectedSubmission} isTeacherView={false} />
         ) : (
@@ -242,7 +259,7 @@ export function StudentWorkspace({
                 return (
                   <article
                     key={asmt.id}
-                    className="panel-card"
+                    className="panel-card gsap-student-card"
                     style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
                   >
                     <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

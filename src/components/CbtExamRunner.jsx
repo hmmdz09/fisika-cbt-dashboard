@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { apiRequest } from '../utils/api.js';
+import { runSafeGsap } from '../utils/motion.js';
 import { TimerClockIcon, SunIcon, MoonIcon } from './Icons.jsx';
 import { QuestionMedia } from './QuestionMedia.jsx';
 
@@ -28,6 +29,22 @@ export function CbtExamRunner({
 
   const startedAtRef = useRef(Date.now());
   const autoSubmittedRef = useRef(false);
+  const questionCardRef = useRef(null);
+
+  const currentQuestionId = questions[currentIdx]?.id;
+
+  useEffect(() => {
+    if (!currentQuestionId) return undefined;
+    return runSafeGsap(questionCardRef, (gsap) => {
+      gsap.from(questionCardRef.current, {
+        y: 8,
+        opacity: 0,
+        duration: 0.24,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+  }, [currentQuestionId]);
 
   const loadExam = useCallback(async () => {
     setLoading(true);
@@ -276,7 +293,11 @@ export function CbtExamRunner({
 
       <main className="cbt-layout">
         {currentQuestion && (
-          <section className="panel-card" aria-label={`Butir soal nomor ${currentIdx + 1}`}>
+          <section
+            ref={questionCardRef}
+            className="panel-card"
+            aria-label={`Butir soal nomor ${currentIdx + 1}`}
+          >
             <div className="panel-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span className="mono" style={{ fontWeight: 700, fontSize: '1.05rem' }}>

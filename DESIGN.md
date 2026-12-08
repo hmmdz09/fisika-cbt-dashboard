@@ -8,10 +8,10 @@
   2. **Siswa**: Mengerjakan Asesmen Diagnostik (Kognitif & Non-Kognitif) dan Asesmen Sumatif dalam ruang ujian bebas distraksi, lalu langsung menerima skor akhir, kategori kesiapan/KKTP, dan umpan balik pembahasan.
 
 ## Design Read & Liveliness Dials
-- **Design Read**: Aplikasi web CBT dan dashboard analitik guru Fisika SMA Fase F untuk guru serta siswa, mengadopsi bahasa visual struktural ala referensi Dash UI (sidebar gelap kontras tinggi, pita header indigo solid sebagai penanda hierarki utama, kanvas kerja terang/gelap yang tenang), dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
+- **Design Read**: Aplikasi web CBT dan dashboard analitik guru Fisika SMA Fase F untuk guru serta siswa, mengadopsi bahasa visual struktural ala referensi Dash UI (sidebar gelap kontras tinggi, pita header indigo solid sebagai penanda hierarki utama, kanvas kerja terang/gelap yang tenang) dan halaman awal biru kobalt + amber, dial `ENERGY 2 / RHYTHM 2 / MOTION 2`.
 - **ENERGY: 2 (Balanced)**: Pita header indigo solid (`#4F39F6` pada mode terang, `#312E81` pada mode gelap) memberi aksen tegas di puncak ruang kerja sesuai referensi visual pengguna, tanpa gradien multi-warna atau efek cahaya neon.
 - **RHYTHM: 2 (Consistent with deliberate breaks)**: Ruang kerja guru memadukan kartu ringkasan yang menumpuk di atas pita header dengan panel peringatan klasikal dan tabel data nilai, sedangkan ruang ujian siswa beralih ke tata letak dua kolom fokus (lembar soal utama dan peta navigasi nomor soal).
-- **MOTION: 1 (Hover & state transitions only)**: Transisi singkat 150ms hanya untuk perubahan status tombol, fokus keyboard, tab, dan buka-tutup dialog/menu seluler. Seluruh transisi dimatikan otomatis ketika `prefers-reduced-motion: reduce` aktif.
+- **MOTION: 2 (Smooth entrance & transition choreography)**: Menggunakan GSAP (`power2.out` / `power3.out`, durasi 240-550ms) untuk animasi masuk halaman awal, perpindahan tab peran dan menu guru, pergantian butir soal CBT, serta munculnya kartu laporan nilai tanpa pengulangan tak terbatas, dan dinonaktifkan otomatis saat `prefers-reduced-motion: reduce` aktif.
 
 ## Identity Motif
 - **Lencana Kode Kurikulum Monospasi (`TP 1` - `TP 8`, `IKTP x.y`, `C1` - `C5`)**: Penanda kode kompetensi bersudut tegas (`6px`) dengan font monospasi tabular yang mengikat setiap butir soal, analisis miskonsepsi, dan laporan KKTP ke dalam struktur kurikulum Fisika.

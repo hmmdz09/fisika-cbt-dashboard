@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest, getInitials } from '../utils/api.js';
+import { runSafeGsap } from '../utils/motion.js';
 import {
   CircuitMarkIcon,
   DashboardGridIcon,
@@ -75,6 +76,32 @@ export function TeacherDashboard({
 
   const [detailSubmission, setDetailSubmission] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const mainWorkspaceRef = useRef(null);
+  const isFirstOverviewReady = Boolean(!loading && overview);
+
+  useEffect(() => {
+    if (!isFirstOverviewReady) return undefined;
+    return runSafeGsap(mainWorkspaceRef, (gsap) => {
+      gsap.from('.gsap-panel-enter', {
+        y: 12,
+        opacity: 0,
+        duration: 0.32,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+      if (activeTab === 'overview') {
+        gsap.from('.metric-card', {
+          y: 14,
+          opacity: 0,
+          duration: 0.38,
+          stagger: 0.05,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        });
+      }
+    });
+  }, [activeTab, isFirstOverviewReady]);
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
@@ -251,6 +278,7 @@ export function TeacherDashboard({
         </div>
 
         <main
+          ref={mainWorkspaceRef}
           id="teacher-main-workspace"
           className={`workspace-content ${activeTab === 'overview' ? 'has-overlap' : ''}`}
           style={activeTab !== 'overview' ? { marginTop: '-34px', paddingTop: 0 } : undefined}
@@ -276,7 +304,7 @@ export function TeacherDashboard({
               </div>
             </div>
           ) : (
-            <>
+            <div className="gsap-panel-enter" key={activeTab}>
               {activeTab === 'overview' && (
                 <OverviewPanel
                   overview={overview}
@@ -323,7 +351,7 @@ export function TeacherDashboard({
                   onUserUpdated={onUserUpdated}
                 />
               )}
-            </>
+            </div>
           )}
         </main>
       </div>

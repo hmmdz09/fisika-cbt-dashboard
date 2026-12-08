@@ -74,15 +74,15 @@ export function QuestionBankPanel({
   }, [editorItem, deleteTarget, saving, uploadingImg]);
 
   function openNewQuestionModal() {
-    const isNonCog = assessmentMeta?.assessmentType === 'diagnostik_non_kognitif';
+    const isPureNonCog = assessmentMeta?.assessmentType === 'diagnostik_non_kognitif';
     setEditorItem({
       isNew: true,
-      tp_code: isNonCog ? 'Non-Kognitif' : 'TP 1',
-      iktp_code: isNonCog ? 'Aspek Tambahan' : 'IKTP 1.1',
-      cognitive_level: isNonCog ? 'Angket' : 'C4',
-      question_type: isNonCog ? 'likert' : 'mcq',
+      tp_code: isPureNonCog ? 'Non-Kognitif' : 'TP 1',
+      iktp_code: isPureNonCog ? 'Aspek Tambahan' : 'IKTP 1.1',
+      cognitive_level: isPureNonCog ? 'Angket' : 'C4',
+      question_type: isPureNonCog ? 'likert' : 'mcq',
       prompt: '',
-      options: isNonCog
+      options: isPureNonCog
         ? [
             { key: 'SS', text: 'Sangat Setuju (SS)', score: 4 },
             { key: 'S', text: 'Setuju (S)', score: 3 },
@@ -90,11 +90,41 @@ export function QuestionBankPanel({
             { key: 'STS', text: 'Sangat Tidak Setuju (STS)', score: 1 },
           ]
         : DEFAULT_MCQ_OPTIONS.map((o) => ({ ...o })),
-      correct_key: isNonCog ? null : 'A',
+      correct_key: isPureNonCog ? null : 'A',
       explanation: '',
       misconceptions: {},
       images: [],
       table_data: null,
+    });
+  }
+
+  function handleEditorTypeChange(nextType) {
+    setEditorItem((prev) => {
+      if (!prev || prev.question_type === nextType) return prev;
+      if (nextType === 'likert') {
+        return {
+          ...prev,
+          question_type: 'likert',
+          tp_code: 'Non-Kognitif',
+          cognitive_level: 'Angket',
+          correct_key: null,
+          options: [
+            { key: 'SS', text: 'Sangat Setuju (SS)', score: 4 },
+            { key: 'S', text: 'Setuju (S)', score: 3 },
+            { key: 'TS', text: 'Tidak Setuju (TS)', score: 2 },
+            { key: 'STS', text: 'Sangat Tidak Setuju (STS)', score: 1 },
+          ],
+          misconceptions: {},
+        };
+      }
+      return {
+        ...prev,
+        question_type: 'mcq',
+        tp_code: prev.tp_code === 'Non-Kognitif' ? 'TP 1' : prev.tp_code,
+        cognitive_level: prev.cognitive_level === 'Angket' ? 'C3' : prev.cognitive_level,
+        correct_key: 'A',
+        options: DEFAULT_MCQ_OPTIONS.map((o) => ({ ...o })),
+      };
     });
   }
 
@@ -408,6 +438,11 @@ export function QuestionBankPanel({
                     <span className="mono" style={{ fontWeight: 700, fontSize: '1rem' }}>
                       No. {q.order_index}
                     </span>
+                    {assessmentMeta?.assessmentType === 'diagnostik' && (
+                      <span className={`badge ${q.question_type === 'mcq' ? 'badge-info' : 'badge-success'}`}>
+                        {q.question_type === 'mcq' ? 'Bagian I: Kognitif' : 'Bagian II: Non-Kognitif'}
+                      </span>
+                    )}
                     <span className="badge badge-info mono">{q.tp_code}</span>
                     <span className="badge badge-info mono">{q.cognitive_level}</span>
                     <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
@@ -525,6 +560,23 @@ export function QuestionBankPanel({
 
             <form onSubmit={handleSaveQuestion} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {editorItem.isNew && assessmentMeta?.assessmentType === 'diagnostik' && (
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="ed-q-section-type">
+                      Bagian Soal Diagnostik
+                    </label>
+                    <select
+                      id="ed-q-section-type"
+                      className="select-control"
+                      value={editorItem.question_type}
+                      onChange={(e) => handleEditorTypeChange(e.target.value)}
+                    >
+                      <option value="mcq">Bagian I: Soal Kognitif (Pilihan Ganda A-E)</option>
+                      <option value="likert">Bagian II: Angket Non-Kognitif (Skala SS/S/TS/STS)</option>
+                    </select>
+                  </div>
+                )}
+
                 <div
                   style={{
                     display: 'grid',

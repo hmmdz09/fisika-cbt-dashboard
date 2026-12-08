@@ -79,10 +79,10 @@ export function ScoresPanel({
       'NIS',
       'Kelas',
       'Paket Asesmen',
-      'Nilai',
-      'Skor Maksimum',
-      'Persentase',
+      'Nilai Kognitif / Sumatif',
       'Kategori / KKTP',
+      'Skor Non-Kognitif',
+      'Profil Non-Kognitif',
       'Durasi (Detik)',
       'Waktu Pengumpulan',
     ];
@@ -102,10 +102,12 @@ export function ScoresPanel({
           s.studentNis,
           s.studentClass,
           s.assessmentTitle,
-          s.score,
-          s.maxScore,
-          s.percentage,
+          s.assessmentType === 'diagnostik_non_kognitif' ? `${s.score}/${s.maxScore}` : s.percentage,
           s.category,
+          s.nonCognitiveSummary
+            ? `${s.nonCognitiveSummary.score}/${s.nonCognitiveSummary.maxScore}`
+            : '-',
+          s.nonCognitiveSummary ? s.nonCognitiveSummary.category : '-',
           s.durationSeconds,
           s.submittedAt,
         ]
@@ -287,11 +289,23 @@ export function ScoresPanel({
                     {sub.assessmentType === 'diagnostik_non_kognitif'
                       ? `${sub.score} / ${sub.maxScore}`
                       : sub.percentage}
+                    {sub.nonCognitiveSummary && (
+                      <div style={{ fontSize: '0.76rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                        Non-Kog: {sub.nonCognitiveSummary.score}/{sub.nonCognitiveSummary.maxScore}
+                      </div>
+                    )}
                   </td>
                   <td>
-                    <span className={toneToBadgeClass(categoryToTone(sub.category))}>
-                      {sub.category}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                      <span className={toneToBadgeClass(categoryToTone(sub.category))}>
+                        {sub.category}
+                      </span>
+                      {sub.nonCognitiveSummary && (
+                        <span className={toneToBadgeClass(categoryToTone(sub.nonCognitiveSummary.category))}>
+                          Non-Kog: {sub.nonCognitiveSummary.category}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="mono">{formatDuration(sub.durationSeconds)}</td>
                   <td>{formatDateTime(sub.submittedAt)}</td>

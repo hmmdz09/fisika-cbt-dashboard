@@ -211,6 +211,13 @@ export function CbtExamRunner({
   const answeredCount = questions.filter((q) => isQuestionAnswered(q)).length;
   const flaggedCount = Object.values(flagged).filter(Boolean).length;
   const unansweredCount = questions.length - answeredCount;
+  const isCombinedDiagnostik = assessment.assessmentType === 'diagnostik';
+  const cogQuestionItems = questions
+    .map((q, idx) => ({ q, idx }))
+    .filter((item) => item.q.question_type === 'mcq');
+  const nonCogQuestionItems = questions
+    .map((q, idx) => ({ q, idx }))
+    .filter((item) => item.q.question_type !== 'mcq');
 
   const currentAnswer = currentQuestion ? answers[String(currentQuestion.id)] : null;
   const isCurrentFlagged = currentQuestion ? Boolean(flagged[String(currentQuestion.id)]) : false;
@@ -303,6 +310,15 @@ export function CbtExamRunner({
                 <span className="mono" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
                   Soal {currentIdx + 1} dari {questions.length}
                 </span>
+                {isCombinedDiagnostik && (
+                  <span
+                    className={`badge ${currentQuestion.question_type === 'mcq' ? 'badge-info' : 'badge-success'}`}
+                  >
+                    {currentQuestion.question_type === 'mcq'
+                      ? 'Bagian I: Kognitif'
+                      : 'Bagian II: Non-Kognitif'}
+                  </span>
+                )}
                 <span className="badge badge-info mono">{currentQuestion.tp_code}</span>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
                   {currentQuestion.iktp_code}
@@ -340,6 +356,15 @@ export function CbtExamRunner({
             </div>
 
             <div className="panel-body">
+              {currentQuestion.question_type !== 'mcq' && (
+                <div className="alert-banner alert-info" style={{ marginBottom: '14px' }}>
+                  <span>
+                    <strong>Bagian Angket Non-Kognitif:</strong> Jawablah dengan jujur sesuai
+                    kondisimu. Tidak ada jawaban benar atau salah pada bagian ini.
+                  </span>
+                </div>
+              )}
+
               <p style={{ fontSize: '1rem', whiteSpace: 'pre-line', lineHeight: 1.65 }}>
                 {currentQuestion.prompt}
               </p>
@@ -469,30 +494,94 @@ export function CbtExamRunner({
             </span>
           </div>
           <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="qnav-grid">
-              {questions.map((q, idx) => {
-                const answered = isQuestionAnswered(q);
-                const isFlag = Boolean(flagged[String(q.id)]);
-                const isCurr = idx === currentIdx;
-                let cls = 'qnav-btn mono';
-                if (isFlag) cls += ' is-flagged';
-                else if (answered) cls += ' is-answered';
-                if (isCurr) cls += ' is-current';
+            {isCombinedDiagnostik && nonCogQuestionItems.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                    BAGIAN I: KOGNITIF ({cogQuestionItems.length} BUTIR)
+                  </div>
+                  <div className="qnav-grid">
+                    {cogQuestionItems.map(({ q, idx }) => {
+                      const answered = isQuestionAnswered(q);
+                      const isFlag = Boolean(flagged[String(q.id)]);
+                      const isCurr = idx === currentIdx;
+                      let cls = 'qnav-btn mono';
+                      if (isFlag) cls += ' is-flagged';
+                      else if (answered) cls += ' is-answered';
+                      if (isCurr) cls += ' is-current';
 
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    className={cls}
-                    aria-label={`Nomor ${idx + 1}${isFlag ? ', ditandai ragu-ragu' : answered ? ', sudah dijawab' : ', belum dijawab'}`}
-                    aria-current={isCurr ? 'step' : undefined}
-                    onClick={() => setCurrentIdx(idx)}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </div>
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          className={cls}
+                          aria-label={`Nomor ${idx + 1}${isFlag ? ', ditandai ragu-ragu' : answered ? ', sudah dijawab' : ', belum dijawab'}`}
+                          aria-current={isCurr ? 'step' : undefined}
+                          onClick={() => setCurrentIdx(idx)}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                    BAGIAN II: ANGKET NON-KOGNITIF ({nonCogQuestionItems.length} BUTIR)
+                  </div>
+                  <div className="qnav-grid">
+                    {nonCogQuestionItems.map(({ q, idx }) => {
+                      const answered = isQuestionAnswered(q);
+                      const isFlag = Boolean(flagged[String(q.id)]);
+                      const isCurr = idx === currentIdx;
+                      let cls = 'qnav-btn mono';
+                      if (isFlag) cls += ' is-flagged';
+                      else if (answered) cls += ' is-answered';
+                      if (isCurr) cls += ' is-current';
+
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          className={cls}
+                          aria-label={`Nomor ${idx + 1}${isFlag ? ', ditandai ragu-ragu' : answered ? ', sudah dijawab' : ', belum dijawab'}`}
+                          aria-current={isCurr ? 'step' : undefined}
+                          onClick={() => setCurrentIdx(idx)}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="qnav-grid">
+                {questions.map((q, idx) => {
+                  const answered = isQuestionAnswered(q);
+                  const isFlag = Boolean(flagged[String(q.id)]);
+                  const isCurr = idx === currentIdx;
+                  let cls = 'qnav-btn mono';
+                  if (isFlag) cls += ' is-flagged';
+                  else if (answered) cls += ' is-answered';
+                  if (isCurr) cls += ' is-current';
+
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      className={cls}
+                      aria-label={`Nomor ${idx + 1}${isFlag ? ', ditandai ragu-ragu' : answered ? ', sudah dijawab' : ', belum dijawab'}`}
+                      aria-current={isCurr ? 'step' : undefined}
+                      onClick={() => setCurrentIdx(idx)}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div>Hijau: Sudah dijawab ({answeredCount})</div>

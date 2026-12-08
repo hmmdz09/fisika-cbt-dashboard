@@ -29,7 +29,9 @@ export function ResultReport({ submission, isTeacherView = false }) {
   if (!submission || !submission.result) return null;
 
   const { result } = submission;
-  const isNonCog = submission.assessmentType === 'diagnostik_non_kognitif';
+  const isPureNonCog = submission.assessmentType === 'diagnostik_non_kognitif';
+  const isCombinedDiagnostik = submission.assessmentType === 'diagnostik';
+  const nonCogData = isPureNonCog ? result : result.nonCognitive || null;
   const tone = result.categoryTone || categoryToTone(submission.category);
   const canSeeSolutions = isTeacherView || submission.showExplanation;
 
@@ -68,15 +70,19 @@ export function ResultReport({ submission, isTeacherView = false }) {
             }}
           >
             <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-              {isNonCog ? 'Total Skor Penilaian Diri (Rentang 4-16)' : 'Nilai Akhir (Skala 0-100)'}
+              {isPureNonCog
+                ? 'Total Skor Penilaian Diri (Rentang 4-16)'
+                : isCombinedDiagnostik
+                  ? 'Nilai Diagnostik Kognitif (Skala 0-100)'
+                  : 'Nilai Akhir (Skala 0-100)'}
             </div>
             <div className="mono" style={{ fontSize: '2.1rem', fontWeight: 700, marginTop: '4px' }}>
-              {isNonCog ? `${submission.score} / ${submission.maxScore}` : submission.percentage}
+              {isPureNonCog ? `${submission.score} / ${submission.maxScore}` : submission.percentage}
             </div>
             <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-              {isNonCog
+              {isPureNonCog
                 ? 'Dihitung dari pernyataan 1 sampai 4 (pertanyaan 5 direkap terpisah)'
-                : `Jawaban benar: ${result.correctCount} dari ${result.totalCount} soal`}
+                : `Jawaban benar: ${result.correctCount} dari ${result.totalCount} soal kognitif`}
             </div>
           </div>
 
@@ -92,9 +98,9 @@ export function ResultReport({ submission, isTeacherView = false }) {
             }}
           >
             <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-              {isNonCog
+              {isPureNonCog
                 ? 'Profil Kesiapan Non-Kognitif'
-                : submission.assessmentType === 'diagnostik_kognitif'
+                : isCombinedDiagnostik || submission.assessmentType === 'diagnostik_kognitif'
                   ? 'Kategori Kesiapan Prasyarat'
                   : 'Kategori Capaian KKTP Keseluruhan'}
             </div>
@@ -106,6 +112,33 @@ export function ResultReport({ submission, isTeacherView = false }) {
             </div>
             <p style={{ fontSize: '0.875rem', color: 'var(--text-primary)' }}>{result.meaning}</p>
           </div>
+
+          {isCombinedDiagnostik && nonCogData && (
+            <div
+              style={{
+                padding: '16px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--bg-subtle)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                Profil Diagnostik Non-Kognitif
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <span className="mono" style={{ fontSize: '1.6rem', fontWeight: 700 }}>
+                  {nonCogData.score} / {nonCogData.maxScore}
+                </span>
+                <span className={toneToBadgeClass(nonCogData.categoryTone || categoryToTone(nonCogData.category))}>
+                  {nonCogData.category}
+                </span>
+              </div>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-primary)' }}>{nonCogData.meaning}</p>
+            </div>
+          )}
 
           <div
             style={{
@@ -119,9 +152,14 @@ export function ResultReport({ submission, isTeacherView = false }) {
               Rekomendasi Tindak Lanjut
             </div>
             <p style={{ fontSize: '0.875rem', marginTop: '6px' }}>{result.followUp}</p>
-            {Array.isArray(result.specificNotes) && result.specificNotes.length > 0 && (
+            {nonCogData && !isPureNonCog && (
+              <p style={{ fontSize: '0.84rem', marginTop: '8px', color: 'var(--text-secondary)' }}>
+                <strong>Non-Kognitif:</strong> {nonCogData.followUp}
+              </p>
+            )}
+            {Array.isArray(nonCogData?.specificNotes) && nonCogData.specificNotes.length > 0 && (
               <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '0.84rem' }}>
-                {result.specificNotes.map((note, idx) => (
+                {nonCogData.specificNotes.map((note, idx) => (
                   <li key={idx} style={{ marginBottom: '4px' }}>
                     {note}
                   </li>
@@ -132,10 +170,12 @@ export function ResultReport({ submission, isTeacherView = false }) {
         </div>
       </section>
 
-      {isNonCog && Array.isArray(result.aspectScores) && (
-        <section className="panel-card" aria-label="Rincian aspek non-kognitif">
+      {nonCogData && Array.isArray(nonCogData.aspectScores) && (
+        <section className="panel-card gsap-report-section" aria-label="Rincian aspek non-kognitif">
           <div className="panel-header">
-            <h3 style={{ fontSize: '1.05rem' }}>Profil per Aspek &amp; Kebutuhan Dukungan Belajar</h3>
+            <h3 style={{ fontSize: '1.05rem' }}>
+              Bagian II: Profil Non-Kognitif per Aspek &amp; Kebutuhan Dukungan Belajar
+            </h3>
           </div>
           <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="table-scroll">
@@ -148,7 +188,7 @@ export function ResultReport({ submission, isTeacherView = false }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {result.aspectScores.map((asp) => (
+                  {nonCogData.aspectScores.map((asp) => (
                     <tr key={asp.questionId}>
                       <td style={{ fontWeight: 600 }}>{asp.aspect}</td>
                       <td>{asp.choiceLabel}</td>
@@ -161,11 +201,11 @@ export function ResultReport({ submission, isTeacherView = false }) {
 
             <div>
               <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '8px' }}>
-                Dukungan belajar yang dipilih (Pertanyaan 5):
+                Dukungan belajar yang dipilih:
               </div>
-              {Array.isArray(result.supportSelections) && result.supportSelections.length > 0 ? (
+              {Array.isArray(nonCogData.supportSelections) && nonCogData.supportSelections.length > 0 ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {result.supportSelections.map((s) => (
+                  {nonCogData.supportSelections.map((s) => (
                     <span key={s.key} className="badge badge-info">
                       {s.label}
                     </span>
@@ -181,13 +221,13 @@ export function ResultReport({ submission, isTeacherView = false }) {
         </section>
       )}
 
-      {!isNonCog && Array.isArray(result.tpBreakdown) && result.tpBreakdown.length > 0 && (
+      {!isPureNonCog && Array.isArray(result.tpBreakdown) && result.tpBreakdown.length > 0 && (
         <section className="panel-card" aria-label="Capaian per tujuan pembelajaran">
           <div className="panel-header">
             <h3 style={{ fontSize: '1.05rem' }}>
               {submission.assessmentType === 'sumatif'
                 ? 'Pemetaan Kriteria Ketercapaian Tujuan Pembelajaran (KKTP) per TP'
-                : 'Penguasaan Materi Prasyarat per Tujuan Pembelajaran (TP)'}
+                : 'Bagian I: Penguasaan Materi Prasyarat per Tujuan Pembelajaran (TP)'}
             </h3>
           </div>
           <div className="table-scroll">
@@ -276,10 +316,10 @@ export function ResultReport({ submission, isTeacherView = false }) {
         </section>
       )}
 
-      {!isNonCog && Array.isArray(result.itemReviews) && result.itemReviews.length > 0 && (
+      {!isPureNonCog && Array.isArray(result.itemReviews) && result.itemReviews.length > 0 && (
         <section className="panel-card" aria-label="Rincian jawaban per butir soal">
           <div className="panel-header">
-            <h3 style={{ fontSize: '1.05rem' }}>Rincian Jawaban per Butir Soal</h3>
+            <h3 style={{ fontSize: '1.05rem' }}>Rincian Jawaban per Butir Soal Kognitif</h3>
             {!canSeeSolutions && (
               <span className="badge badge-info">
                 Kunci &amp; pembahasan disembunyikan oleh pengaturan guru

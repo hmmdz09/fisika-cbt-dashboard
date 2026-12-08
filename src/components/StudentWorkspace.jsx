@@ -267,9 +267,11 @@ export function StudentWorkspace({
                         <span className="badge badge-info mono">
                           {asmt.assessmentType === 'sumatif'
                             ? 'Asesmen Sumatif'
-                            : asmt.assessmentType === 'diagnostik_kognitif'
-                              ? 'Diagnostik Kognitif'
-                              : 'Diagnostik Non-Kognitif'}
+                            : asmt.assessmentType === 'diagnostik'
+                              ? 'Diagnostik Kognitif & Non-Kognitif'
+                              : asmt.assessmentType === 'diagnostik_kognitif'
+                                ? 'Diagnostik Kognitif'
+                                : 'Diagnostik Non-Kognitif'}
                         </span>
                         {completedSub ? (
                           <span className="badge badge-success">
@@ -322,13 +324,18 @@ export function StudentWorkspace({
                         >
                           <div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                              Nilai diperoleh
+                              {asmt.assessmentType === 'diagnostik' ? 'Nilai Kognitif' : 'Nilai diperoleh'}
                             </div>
                             <div className="mono" style={{ fontWeight: 700, fontSize: '1.2rem' }}>
                               {asmt.assessmentType === 'diagnostik_non_kognitif'
                                 ? `${completedSub.score} / ${completedSub.maxScore}`
                                 : completedSub.percentage}
                             </div>
+                            {completedSub.result?.nonCognitive && (
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                                Non-Kognitif: <strong className="mono">{completedSub.result.nonCognitive.score}/{completedSub.result.nonCognitive.maxScore}</strong> ({completedSub.result.nonCognitive.category})
+                              </div>
+                            )}
                           </div>
                           <span className={toneToBadgeClass(categoryToTone(completedSub.category))}>
                             {completedSub.category}

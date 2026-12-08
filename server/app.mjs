@@ -658,7 +658,10 @@ app.get(
       rawSubs.map((s) => `${s.student_nis.toLowerCase()}::${s.student_class.toLowerCase()}`)
     );
 
-    const kogSubs = rawSubs.filter((s) => s.assessment_type === 'diagnostik_kognitif');
+    const kogSubs = rawSubs.filter(
+      (s) =>
+        s.assessment_type === 'diagnostik' || s.assessment_type === 'diagnostik_kognitif'
+    );
     const sumSubs = rawSubs.filter((s) => s.assessment_type === 'sumatif');
 
     const avgDiagnostik =
@@ -689,6 +692,13 @@ app.get(
       maxScore: s.max_score,
       percentage: s.percentage,
       category: s.category,
+      nonCognitiveSummary: s.result_json?.nonCognitive
+        ? {
+            score: s.result_json.nonCognitive.score,
+            maxScore: s.result_json.nonCognitive.maxScore,
+            category: s.result_json.nonCognitive.category,
+          }
+        : null,
       durationSeconds: s.duration_seconds,
       submittedAt: s.submitted_at,
     }));
@@ -1051,7 +1061,7 @@ app.get(
     let sql = `
       SELECT s.id, s.assessment_id, s.student_name, s.student_nis, s.student_class,
              s.score, s.max_score, s.percentage, s.category, s.duration_seconds,
-             s.submitted_at, a.title AS assessment_title, a.assessment_type
+             s.result_json, s.submitted_at, a.title AS assessment_title, a.assessment_type
       FROM submissions s
       JOIN assessments a ON a.id = s.assessment_id
       WHERE 1 = 1
@@ -1076,21 +1086,37 @@ app.get(
     const rows = await queryAll(sql, params);
 
     return res.json({
-      submissions: rows.map((r) => ({
-        id: Number(r.id),
-        assessmentId: Number(r.assessment_id),
-        assessmentTitle: r.assessment_title,
-        assessmentType: r.assessment_type,
-        studentName: r.student_name,
-        studentNis: r.student_nis,
-        studentClass: r.student_class,
-        score: Number(r.score),
-        maxScore: Number(r.max_score),
-        percentage: Number(r.percentage),
-        category: r.category,
-        durationSeconds: Number(r.duration_seconds),
-        submittedAt: r.submitted_at,
-      })),
+      submissions: rows.map((r) => {
+        let nonCognitiveSummary = null;
+        try {
+          const parsed = JSON.parse(r.result_json);
+          if (parsed?.nonCognitive) {
+            nonCognitiveSummary = {
+              score: parsed.nonCognitive.score,
+              maxScore: parsed.nonCognitive.maxScore,
+              category: parsed.nonCognitive.category,
+            };
+          }
+        } catch {
+          nonCognitiveSummary = null;
+        }
+        return {
+          id: Number(r.id),
+          assessmentId: Number(r.assessment_id),
+          assessmentTitle: r.assessment_title,
+          assessmentType: r.assessment_type,
+          studentName: r.student_name,
+          studentNis: r.student_nis,
+          studentClass: r.student_class,
+          score: Number(r.score),
+          maxScore: Number(r.max_score),
+          percentage: Number(r.percentage),
+          category: r.category,
+          nonCognitiveSummary,
+          durationSeconds: Number(r.duration_seconds),
+          submittedAt: r.submitted_at,
+        };
+      }),
     });
   })
 );

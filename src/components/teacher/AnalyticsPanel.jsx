@@ -206,14 +206,22 @@ export function AnalyticsPanel({ analytics, curriculum }) {
                     gap: '8px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
                     <span
                       className={`badge badge-${rub.tone}`}
-                      style={{ fontSize: '0.9rem', padding: '4px 10px' }}
+                      style={{ fontSize: '0.88rem', padding: '4px 10px' }}
                     >
                       {rub.category} ({Math.round(rub.min)}-{Math.round(rub.max)})
                     </span>
-                    <span className="mono" style={{ fontSize: '1.35rem', fontWeight: 700 }}>
+                    <span className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {readinessDistribution[rub.category] || 0} siswa
                     </span>
                   </div>
@@ -380,11 +388,19 @@ export function AnalyticsPanel({ analytics, curriculum }) {
                     gap: '8px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className={`badge badge-${rub.tone}`} style={{ fontSize: '0.9rem' }}>
-                      Kategori {rub.category} (Skor {rub.min}-{rub.max})
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <span className={`badge badge-${rub.tone}`} style={{ fontSize: '0.88rem' }}>
+                      {rub.category} (Skor {rub.min}-{rub.max})
                     </span>
-                    <span className="mono" style={{ fontSize: '1.35rem', fontWeight: 700 }}>
+                    <span className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
                       {nonCognitive.profileDistribution[rub.category] || 0} siswa
                     </span>
                   </div>

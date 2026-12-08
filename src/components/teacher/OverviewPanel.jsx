@@ -501,11 +501,23 @@ export function OverviewPanel({
                       {sub.assessmentType === 'diagnostik_non_kognitif'
                         ? `${sub.score} / ${sub.maxScore}`
                         : sub.percentage}
+                      {sub.nonCognitiveSummary && (
+                        <div style={{ fontSize: '0.76rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                          Non-Kog: {sub.nonCognitiveSummary.score}/{sub.nonCognitiveSummary.maxScore}
+                        </div>
+                      )}
                     </td>
                     <td>
-                      <span className={toneToBadgeClass(categoryToTone(sub.category))}>
-                        {sub.category}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                        <span className={toneToBadgeClass(categoryToTone(sub.category))}>
+                          {sub.category}
+                        </span>
+                        {sub.nonCognitiveSummary && (
+                          <span className={toneToBadgeClass(categoryToTone(sub.nonCognitiveSummary.category))}>
+                            Non-Kog: {sub.nonCognitiveSummary.category}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td>{formatDateTime(sub.submittedAt)}</td>
                     <td>

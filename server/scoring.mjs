@@ -14,135 +14,127 @@ export function mapPercentageToKktp(pct, thresholds = { layak: 26, cakap: 51, ma
   return 1;
 }
 
-export function evaluateSubmission(assessment, questions, rawAnswers, settings = {}) {
-  const answers = rawAnswers && typeof rawAnswers === 'object' ? rawAnswers : {};
-  const categoryType = assessment.assessment_type;
+function evaluateNonCognitiveQuestions(questions, answers) {
+  let totalScore = 0;
+  let maxScore = 0;
+  const aspectScores = [];
+  let supportSelections = [];
+  let supportOtherText = '';
+  const itemReviews = [];
 
-  if (categoryType === 'diagnostik_non_kognitif') {
-    let totalScore = 0;
-    let maxScore = 0;
-    const aspectScores = [];
-    let supportSelections = [];
-    let supportOtherText = '';
-    const itemReviews = [];
+  for (const q of questions) {
+    const ans = answers[String(q.id)];
+    if (q.question_type === 'likert') {
+      maxScore += 4;
+      const selectedKey = typeof ans === 'string' ? ans : ans?.choice || '';
+      const opt = q.options.find((o) => o.key === selectedKey);
+      const itemScore = opt ? Number(opt.score || 0) : 0;
+      totalScore += itemScore;
+      aspectScores.push({
+        questionId: q.id,
+        orderIndex: q.order_index,
+        aspect: q.iktp_code,
+        choice: selectedKey || null,
+        choiceLabel: opt ? opt.text : 'Tidak diisi',
+        score: itemScore,
+        maxScore: 4,
+      });
+      itemReviews.push({
+        questionId: q.id,
+        orderIndex: q.order_index,
+        tpCode: q.tp_code,
+        iktpCode: q.iktp_code,
+        questionType: q.question_type,
+        prompt: q.prompt,
+        selectedChoice: selectedKey || null,
+        selectedLabel: opt ? opt.text : 'Tidak diisi',
+        score: itemScore,
+        maxScore: 4,
+      });
+    } else if (q.question_type === 'multiselect') {
+      const selectedKeys = Array.isArray(ans?.choices)
+        ? ans.choices
+        : Array.isArray(ans)
+          ? ans
+          : [];
+      const otherNote = typeof ans?.otherText === 'string' ? ans.otherText.trim() : '';
+      supportOtherText = otherNote;
+      supportSelections = selectedKeys
+        .map((key) => {
+          const opt = q.options.find((o) => o.key === key);
+          if (!opt) return null;
+          if (key === 'lainnya' && otherNote) {
+            return { key, label: `Lainnya: ${otherNote}` };
+          }
+          return { key, label: opt.text };
+        })
+        .filter(Boolean);
 
-    for (const q of questions) {
-      const ans = answers[String(q.id)];
-      if (q.question_type === 'likert') {
-        maxScore += 4;
-        const selectedKey = typeof ans === 'string' ? ans : ans?.choice || '';
-        const opt = q.options.find((o) => o.key === selectedKey);
-        const itemScore = opt ? Number(opt.score || 0) : 0;
-        totalScore += itemScore;
-        aspectScores.push({
-          questionId: q.id,
-          orderIndex: q.order_index,
-          aspect: q.iktp_code,
-          choice: selectedKey || null,
-          choiceLabel: opt ? opt.text : 'Tidak diisi',
-          score: itemScore,
-          maxScore: 4,
-        });
-        itemReviews.push({
-          questionId: q.id,
-          orderIndex: q.order_index,
-          tpCode: q.tp_code,
-          iktpCode: q.iktp_code,
-          questionType: q.question_type,
-          prompt: q.prompt,
-          selectedChoice: selectedKey || null,
-          selectedLabel: opt ? opt.text : 'Tidak diisi',
-          score: itemScore,
-          maxScore: 4,
-        });
-      } else if (q.question_type === 'multiselect') {
-        const selectedKeys = Array.isArray(ans?.choices)
-          ? ans.choices
-          : Array.isArray(ans)
-            ? ans
-            : [];
-        const otherNote = typeof ans?.otherText === 'string' ? ans.otherText.trim() : '';
-        supportOtherText = otherNote;
-        supportSelections = selectedKeys
-          .map((key) => {
-            const opt = q.options.find((o) => o.key === key);
-            if (!opt) return null;
-            if (key === 'lainnya' && otherNote) {
-              return { key, label: `Lainnya: ${otherNote}` };
-            }
-            return { key, label: opt.text };
-          })
-          .filter(Boolean);
-
-        itemReviews.push({
-          questionId: q.id,
-          orderIndex: q.order_index,
-          tpCode: q.tp_code,
-          iktpCode: q.iktp_code,
-          questionType: q.question_type,
-          prompt: q.prompt,
-          selectedChoices: supportSelections,
-          otherText: otherNote,
-          score: null,
-          maxScore: null,
-        });
-      }
+      itemReviews.push({
+        questionId: q.id,
+        orderIndex: q.order_index,
+        tpCode: q.tp_code,
+        iktpCode: q.iktp_code,
+        questionType: q.question_type,
+        prompt: q.prompt,
+        selectedChoices: supportSelections,
+        otherText: otherNote,
+        score: null,
+        maxScore: null,
+      });
     }
-
-    const scaledTotal = Math.max(4, Math.min(16, totalScore));
-    const matchedRubric =
-      DIAGNOSTIK_NON_KOGNITIF_RUBRIC.find(
-        (r) => scaledTotal >= r.min && scaledTotal <= r.max
-      ) || DIAGNOSTIK_NON_KOGNITIF_RUBRIC[2];
-
-    const specificNotes = [];
-    const expItem = aspectScores.find((a) => a.aspect.toLowerCase().includes('pengalaman'));
-    const confItem = aspectScores.find((a) => a.aspect.toLowerCase().includes('kepercayaan'));
-    const interestItems = aspectScores.filter(
-      (a) =>
-        a.aspect.toLowerCase().includes('minat') ||
-        a.aspect.toLowerCase().includes('motivasi')
-    );
-
-    if (
-      interestItems.length > 0 &&
-      interestItems.every((item) => item.score >= 3)
-    ) {
-      specificNotes.push(
-        'Minat dan motivasi tinggi: pertahankan dengan konteks nyata (lampu rumah, senter, kabel pengisi daya) serta pertanyaan pemantik.'
-      );
-    }
-    if (expItem && expItem.score <= 2) {
-      specificNotes.push(
-        'Pengalaman praktikum masih rendah: mulai dari praktik rangkaian dasar (baterai, kabel, lampu) sebelum masuk ke rangkaian campuran.'
-      );
-    }
-    if (confItem && confItem.score <= 2) {
-      specificNotes.push(
-        'Kepercayaan diri praktikum perlu diperkuat: gunakan latihan bertahap dari mudah ke sulit dan kerja berpasangan.'
-      );
-    }
-
-    return {
-      score: totalScore,
-      maxScore: maxScore || 16,
-      percentage: maxScore > 0 ? Number(((totalScore / maxScore) * 100).toFixed(1)) : 0,
-      correctCount: aspectScores.filter((a) => a.choice).length,
-      totalCount: questions.length,
-      category: matchedRubric.category,
-      categoryTone: matchedRubric.tone,
-      meaning: matchedRubric.profile,
-      followUp: matchedRubric.followUp,
-      specificNotes,
-      aspectScores,
-      supportSelections,
-      supportOtherText,
-      tpBreakdown: [],
-      misconceptions: [],
-      itemReviews,
-    };
   }
 
+  const scaledTotal = Math.max(4, Math.min(16, totalScore));
+  const matchedRubric =
+    DIAGNOSTIK_NON_KOGNITIF_RUBRIC.find(
+      (r) => scaledTotal >= r.min && scaledTotal <= r.max
+    ) || DIAGNOSTIK_NON_KOGNITIF_RUBRIC[2];
+
+  const specificNotes = [];
+  const expItem = aspectScores.find((a) => a.aspect.toLowerCase().includes('pengalaman'));
+  const confItem = aspectScores.find((a) => a.aspect.toLowerCase().includes('kepercayaan'));
+  const interestItems = aspectScores.filter(
+    (a) =>
+      a.aspect.toLowerCase().includes('minat') ||
+      a.aspect.toLowerCase().includes('motivasi')
+  );
+
+  if (interestItems.length > 0 && interestItems.every((item) => item.score >= 3)) {
+    specificNotes.push(
+      'Minat dan motivasi tinggi: pertahankan dengan konteks nyata (lampu rumah, senter, kabel pengisi daya) serta pertanyaan pemantik.'
+    );
+  }
+  if (expItem && expItem.score <= 2) {
+    specificNotes.push(
+      'Pengalaman praktikum masih rendah: mulai dari praktik rangkaian dasar (baterai, kabel, lampu) sebelum masuk ke rangkaian campuran.'
+    );
+  }
+  if (confItem && confItem.score <= 2) {
+    specificNotes.push(
+      'Kepercayaan diri praktikum perlu diperkuat: gunakan latihan bertahap dari mudah ke sulit dan kerja berpasangan.'
+    );
+  }
+
+  return {
+    score: totalScore,
+    maxScore: maxScore || 16,
+    percentage: maxScore > 0 ? Number(((totalScore / maxScore) * 100).toFixed(1)) : 0,
+    correctCount: aspectScores.filter((a) => a.choice).length,
+    totalCount: questions.length,
+    category: matchedRubric.category,
+    categoryTone: matchedRubric.tone,
+    meaning: matchedRubric.profile,
+    followUp: matchedRubric.followUp,
+    specificNotes,
+    aspectScores,
+    supportSelections,
+    supportOtherText,
+    itemReviews,
+  };
+}
+
+function evaluateMcqQuestions(questions, answers, kktpThresholds) {
   let correctCount = 0;
   const totalCount = questions.length;
   const tpCounters = {};
@@ -206,12 +198,6 @@ export function evaluateSubmission(assessment, questions, rawAnswers, settings =
   const percentage =
     totalCount > 0 ? Number(((correctCount / totalCount) * 100).toFixed(1)) : 0;
 
-  const kktpThresholds = settings.kktpThresholds || {
-    layak: 26,
-    cakap: 51,
-    mahir: 76,
-  };
-
   const tpBreakdown = Object.entries(tpCounters)
     .sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true }))
     .map(([tpCode, counts]) => {
@@ -233,68 +219,151 @@ export function evaluateSubmission(assessment, questions, rawAnswers, settings =
       };
     });
 
-  if (categoryType === 'diagnostik_kognitif') {
-    const readyMin = Number(settings.readyThreshold ?? 75);
-    const partialMin = Number(settings.partialThreshold ?? 50);
-    let matched;
-    if (percentage >= readyMin) {
-      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[0];
-    } else if (percentage >= partialMin) {
-      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[1];
-    } else {
-      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[2];
-    }
-
-    return {
-      score: percentage,
-      maxScore: 100,
-      percentage,
-      correctCount,
-      totalCount,
-      category: matched.category,
-      categoryTone: matched.tone,
-      meaning: matched.meaning,
-      followUp: matched.followUp,
-      tpBreakdown,
-      misconceptions: detectedMisconceptions,
-      itemReviews,
-    };
-  }
-
-  const overallLevel = mapPercentageToKktp(percentage, kktpThresholds);
-  const levelInfo = KKTP_LEVEL_LABELS[overallLevel];
-  const masteredCount = tpBreakdown.filter((tp) => tp.kktpLevel >= 3).length;
-
   return {
-    score: percentage,
-    maxScore: 100,
-    percentage,
     correctCount,
     totalCount,
-    category: levelInfo.label,
-    categoryTone: levelInfo.tone,
-    meaning: `${masteredCount} dari ${tpBreakdown.length} Tujuan Pembelajaran mencapai minimal kategori Cakap.`,
-    followUp:
-      overallLevel >= 3
-        ? 'Telah memenuhi kriteria ketercapaian tujuan pembelajaran. Lanjutkan pengayaan pada TP yang belum mencapai level Mahir.'
-        : 'Perlu penguatan konsep dan latihan terarah pada Tujuan Pembelajaran yang masih berada di level Belum Berkembang atau Layak.',
+    percentage,
     tpBreakdown,
     misconceptions: detectedMisconceptions,
     itemReviews,
   };
 }
 
+export function evaluateSubmission(assessment, questions, rawAnswers, settings = {}) {
+  const answers = rawAnswers && typeof rawAnswers === 'object' ? rawAnswers : {};
+  const categoryType = assessment.assessment_type;
+  const kktpThresholds = settings.kktpThresholds || {
+    layak: 26,
+    cakap: 51,
+    mahir: 76,
+  };
+
+  if (categoryType === 'diagnostik_non_kognitif') {
+    const nonCog = evaluateNonCognitiveQuestions(questions, answers);
+    return {
+      ...nonCog,
+      tpBreakdown: [],
+      misconceptions: [],
+    };
+  }
+
+  if (categoryType === 'diagnostik') {
+    const cogQuestions = questions.filter((q) => q.question_type === 'mcq');
+    const nonCogQuestions = questions.filter((q) => q.question_type !== 'mcq');
+    const mcq = evaluateMcqQuestions(cogQuestions, answers, kktpThresholds);
+
+    const readyMin = Number(settings.readyThreshold ?? 75);
+    const partialMin = Number(settings.partialThreshold ?? 50);
+    let matched;
+    if (mcq.percentage >= readyMin) {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[0];
+    } else if (mcq.percentage >= partialMin) {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[1];
+    } else {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[2];
+    }
+
+    const nonCognitive =
+      nonCogQuestions.length > 0
+        ? evaluateNonCognitiveQuestions(nonCogQuestions, answers)
+        : null;
+
+    return {
+      score: mcq.percentage,
+      maxScore: 100,
+      percentage: mcq.percentage,
+      correctCount: mcq.correctCount,
+      totalCount: mcq.totalCount,
+      category: matched.category,
+      categoryTone: matched.tone,
+      meaning: matched.meaning,
+      followUp: matched.followUp,
+      tpBreakdown: mcq.tpBreakdown,
+      misconceptions: mcq.misconceptions,
+      itemReviews: mcq.itemReviews,
+      nonCognitive,
+    };
+  }
+
+  const mcq = evaluateMcqQuestions(questions, answers, kktpThresholds);
+
+  if (categoryType === 'diagnostik_kognitif') {
+    const readyMin = Number(settings.readyThreshold ?? 75);
+    const partialMin = Number(settings.partialThreshold ?? 50);
+    let matched;
+    if (mcq.percentage >= readyMin) {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[0];
+    } else if (mcq.percentage >= partialMin) {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[1];
+    } else {
+      matched = DIAGNOSTIK_KOGNITIF_RUBRIC[2];
+    }
+
+    return {
+      score: mcq.percentage,
+      maxScore: 100,
+      percentage: mcq.percentage,
+      correctCount: mcq.correctCount,
+      totalCount: mcq.totalCount,
+      category: matched.category,
+      categoryTone: matched.tone,
+      meaning: matched.meaning,
+      followUp: matched.followUp,
+      tpBreakdown: mcq.tpBreakdown,
+      misconceptions: mcq.misconceptions,
+      itemReviews: mcq.itemReviews,
+    };
+  }
+
+  const overallLevel = mapPercentageToKktp(mcq.percentage, kktpThresholds);
+  const levelInfo = KKTP_LEVEL_LABELS[overallLevel];
+  const masteredCount = mcq.tpBreakdown.filter((tp) => tp.kktpLevel >= 3).length;
+
+  return {
+    score: mcq.percentage,
+    maxScore: 100,
+    percentage: mcq.percentage,
+    correctCount: mcq.correctCount,
+    totalCount: mcq.totalCount,
+    category: levelInfo.label,
+    categoryTone: levelInfo.tone,
+    meaning: `${masteredCount} dari ${mcq.tpBreakdown.length} Tujuan Pembelajaran mencapai minimal kategori Cakap.`,
+    followUp:
+      overallLevel >= 3
+        ? 'Telah memenuhi kriteria ketercapaian tujuan pembelajaran. Lanjutkan pengayaan pada TP yang belum mencapai level Mahir.'
+        : 'Perlu penguatan konsep dan latihan terarah pada Tujuan Pembelajaran yang masih berada di level Belum Berkembang atau Layak.',
+    tpBreakdown: mcq.tpBreakdown,
+    misconceptions: mcq.misconceptions,
+    itemReviews: mcq.itemReviews,
+  };
+}
+
 export function buildPedagogicalAnalytics(submissions, assessmentsById) {
   const diagKogSubs = [];
-  const diagNonSubs = [];
+  const diagNonEntries = [];
   const sumatifSubs = [];
 
   for (const sub of submissions) {
     const asmt = assessmentsById[sub.assessment_id];
     if (!asmt) continue;
-    if (asmt.assessment_type === 'diagnostik_kognitif') diagKogSubs.push(sub);
-    else if (asmt.assessment_type === 'diagnostik_non_kognitif') diagNonSubs.push(sub);
-    else if (asmt.assessment_type === 'sumatif') sumatifSubs.push(sub);
+    if (asmt.assessment_type === 'diagnostik') {
+      diagKogSubs.push(sub);
+      if (sub.result_json?.nonCognitive) {
+        diagNonEntries.push({
+          studentName: sub.student_name,
+          detail: sub.result_json.nonCognitive,
+        });
+      }
+    } else if (asmt.assessment_type === 'diagnostik_kognitif') {
+      diagKogSubs.push(sub);
+    } else if (asmt.assessment_type === 'diagnostik_non_kognitif') {
+      diagNonEntries.push({
+        studentName: sub.student_name,
+        detail: sub.result_json,
+      });
+    } else if (asmt.assessment_type === 'sumatif') {
+      sumatifSubs.push(sub);
+    }
   }
 
   const readinessDistribution = {
@@ -394,8 +463,8 @@ export function buildPedagogicalAnalytics(submissions, assessmentsById) {
   const aspectTotals = {};
   const supportFreq = {};
 
-  for (const sub of diagNonSubs) {
-    const detail = sub.result_json;
+  for (const entry of diagNonEntries) {
+    const detail = entry.detail;
     if (!detail) continue;
     if (nonCogProfileDist[detail.category] !== undefined) {
       nonCogProfileDist[detail.category] += 1;
@@ -417,7 +486,7 @@ export function buildPedagogicalAnalytics(submissions, assessmentsById) {
       supportFreq[sup.key].count += 1;
       if (sup.key === 'lainnya' && detail.supportOtherText) {
         supportFreq[sup.key].notes.push(
-          `${sub.student_name}: ${detail.supportOtherText}`
+          `${entry.studentName}: ${detail.supportOtherText}`
         );
       }
     }
@@ -426,7 +495,7 @@ export function buildPedagogicalAnalytics(submissions, assessmentsById) {
   return {
     counts: {
       diagnostikKognitif: diagKogSubs.length,
-      diagnostikNonKognitif: diagNonSubs.length,
+      diagnostikNonKognitif: diagNonEntries.length,
       sumatif: sumatifSubs.length,
     },
     readinessDistribution,

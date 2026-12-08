@@ -360,30 +360,24 @@ async function seedDefaultsWithRunner(runner) {
   if (Number(asmtRow?.cnt || 0) === 0) {
     const seedPackages = [
       {
-        slug: 'diagnostik-kognitif',
-        title: 'Asesmen Diagnostik Kognitif',
-        subtitle: 'Pemetaan Penguasaan Materi Prasyarat Rangkaian Listrik (19 Butir PG)',
-        assessmentType: 'diagnostik_kognitif',
-        durationMinutes: 30,
-        tokenCode: 'DIAGKOG',
+        slug: 'diagnostik',
+        title: 'Asesmen Diagnostik Fisika Fase F',
+        subtitle:
+          'Bagian I: Diagnostik Kognitif Prasyarat (19 PG) & Bagian II: Diagnostik Non-Kognitif (5 Angket)',
+        assessmentType: 'diagnostik',
+        durationMinutes: 40,
+        tokenCode: 'DIAGNOSTIK',
         isActive: 1,
         showExplanation: 1,
         instructions:
-          'Pilihlah satu jawaban yang paling tepat (A, B, C, D, atau E). Setiap jawaban benar bernilai 1 dan jawaban salah atau kosong bernilai 0. Hasil asesmen ini membantu memetakan kesiapan materi prasyarat kamu sebelum mempelajari Rangkaian Listrik.',
-        questions: DIAGNOSTIK_KOGNITIF_QUESTIONS,
-      },
-      {
-        slug: 'diagnostik-non-kognitif',
-        title: 'Asesmen Diagnostik Non-Kognitif',
-        subtitle: 'Penilaian Diri Minat, Motivasi, Pengalaman, dan Kebutuhan Belajar (5 Pertanyaan)',
-        assessmentType: 'diagnostik_non_kognitif',
-        durationMinutes: 10,
-        tokenCode: 'DIAGNON',
-        isActive: 1,
-        showExplanation: 1,
-        instructions:
-          'Jawablah dengan jujur sesuai kondisi dirimu sendiri. Tidak ada jawaban benar atau salah pada angket ini, dan jawabanmu digunakan agar guru dapat menyesuaikan dukungan belajar yang paling membantumu.',
-        questions: DIAGNOSTIK_NON_KOGNITIF_QUESTIONS,
+          'Asesmen ini terdiri atas 2 bagian: Bagian I (No. 1-19) mengukur penguasaan materi prasyarat (Benar = 1, Salah/Kosong = 0), dan Bagian II (No. 20-24) merupakan angket penilaian diri minat, motivasi, pengalaman, kepercayaan diri, serta dukungan belajar (tidak ada jawaban benar atau salah).',
+        questions: [
+          ...DIAGNOSTIK_KOGNITIF_QUESTIONS,
+          ...DIAGNOSTIK_NON_KOGNITIF_QUESTIONS.map((q, idx) => ({
+            ...q,
+            orderIndex: DIAGNOSTIK_KOGNITIF_QUESTIONS.length + idx + 1,
+          })),
+        ],
       },
       {
         slug: 'asesmen-sumatif',
@@ -443,6 +437,83 @@ async function seedDefaultsWithRunner(runner) {
             JSON.stringify(q.misconceptions || {}),
           ]
         );
+      }
+    }
+  } else {
+    // Migrate legacy split diagnostic assessments into a single combined 'diagnostik' package if present.
+    const mergedPkg = await runner.queryOne(
+      'SELECT id FROM assessments WHERE slug = $1',
+      ['diagnostik']
+    );
+    const oldKog = await runner.queryOne(
+      'SELECT id FROM assessments WHERE slug = $1',
+      ['diagnostik-kognitif']
+    );
+    const oldNon = await runner.queryOne(
+      'SELECT id FROM assessments WHERE slug = $1',
+      ['diagnostik-non-kognitif']
+    );
+
+    if (!mergedPkg && oldKog) {
+      const targetId = Number(oldKog.id);
+      await runner.execute(
+        `UPDATE assessments
+         SET slug = $1, title = $2, subtitle = $3, assessment_type = $4,
+             duration_minutes = $5, token_code = $6, instructions = $7, updated_at = $8
+         WHERE id = $9`,
+        [
+          'diagnostik',
+          'Asesmen Diagnostik Fisika Fase F',
+          'Bagian I: Diagnostik Kognitif Prasyarat (19 PG) & Bagian II: Diagnostik Non-Kognitif (5 Angket)',
+          'diagnostik',
+          40,
+          'DIAGNOSTIK',
+          'Asesmen ini terdiri atas 2 bagian: Bagian I (No. 1-19) mengukur penguasaan materi prasyarat (Benar = 1, Salah/Kosong = 0), dan Bagian II (No. 20-24) merupakan angket penilaian diri minat, motivasi, pengalaman, kepercayaan diri, serta dukungan belajar (tidak ada jawaban benar atau salah).',
+          now,
+          targetId,
+        ]
+      );
+
+      const maxRow = await runner.queryOne(
+        'SELECT COALESCE(MAX(order_index), 0) AS max_idx FROM questions WHERE assessment_id = $1',
+        [targetId]
+      );
+      let nextIdx = Number(maxRow?.max_idx || 0);
+
+      if (oldNon) {
+        await runner.execute(
+          `UPDATE questions
+           SET assessment_id = $1, order_index = order_index + $2
+           WHERE assessment_id = $3`,
+          [targetId, nextIdx, Number(oldNon.id)]
+        );
+        await runner.execute('DELETE FROM assessments WHERE id = $1', [Number(oldNon.id)]);
+      } else {
+        for (const q of DIAGNOSTIK_NON_KOGNITIF_QUESTIONS) {
+          nextIdx += 1;
+          await runner.execute(
+            `INSERT INTO questions (
+              assessment_id, order_index, tp_code, iktp_code, cognitive_level,
+              question_type, prompt, table_json, images_json, options_json,
+              correct_key, explanation, misconceptions_json
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+            [
+              targetId,
+              nextIdx,
+              q.tpCode,
+              q.iktpCode,
+              q.cognitiveLevel,
+              q.questionType || 'likert',
+              q.prompt,
+              null,
+              null,
+              JSON.stringify(q.options),
+              null,
+              q.explanation || '',
+              JSON.stringify({}),
+            ]
+          );
+        }
       }
     }
   }

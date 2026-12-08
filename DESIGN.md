@@ -52,7 +52,8 @@ Palet dibatasi pada 2 warna inti struktural (Slate Sidebar + Indigo Header/Prima
   - `14px`: Dialog modal dan kartu login utama
 
 ## Explicit Design Decisions (One-Line Reasons)
-- **Mengapa warna ini**: Mengadopsi kombinasi sidebar slate gelap (`#1E2433`) dan pita header indigo solid (`#4F39F6`) dari referensi Dash UI pilihan pengguna dengan rasio kontras teks putih >= 6.46:1 di kedua tema.
+- **Mengapa tema halaman awal biru kobalt dan amber ini**: Mengadopsi referensi visual split-panel biru kobalt dengan bidang lengkung dan tombol CTA amber yang diminta pengguna untuk halaman awal tanpa mengubah tata letak 2 kolom, dengan teks gelap `#0F172A` di atas tombol amber `#F59E0B` (8.31:1) serta putih di atas biru `#0064CC`-`#003482` (>= 5.5:1) agar memenuhi WCAG AA.
+- **Mengapa warna dashboard guru ini**: Mengadopsi kombinasi sidebar slate gelap (`#1E2433`) dan pita header indigo solid (`#4F39F6`) dari referensi Dash UI pilihan pengguna dengan rasio kontras teks putih >= 6.46:1 di kedua tema.
 - **Mengapa tata letak ini**: Memisahkan dashboard kontrol guru berbasis sidebar dari lembar pengerjaan CBT siswa dua kolom agar guru cepat memindai ketuntasan kelas dan siswa tetap fokus membaca soal Fisika.
 - **Mengapa tipografi ini**: Plus Jakarta Sans menjaga keterbacaan soal cerita Fisika berbahasa Indonesia yang padat, sedangkan IBM Plex Mono menyelaraskan digit timer, token ujian, kode TP, dan satuan pengukuran listrik.
 - **Mengapa skala spasi ini**: Menggunakan skala ruang responsif (`16px` di ponsel, `24px-32px` di desktop) dengan target sentuh minimal `44x44px` agar pilihan jawaban A-E tidak salah ketuk di layar ponsel siswa.

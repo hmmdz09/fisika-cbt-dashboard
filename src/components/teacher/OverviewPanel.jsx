@@ -12,6 +12,7 @@ import {
   AnalyticsBarIcon,
   QuestionBankIcon,
   TimerClockIcon,
+  TokenTicketIcon,
 } from '../Icons.jsx';
 
 function generateRandomToken() {
@@ -197,245 +198,215 @@ export function OverviewPanel({
           </div>
         </div>
 
-        <div
-          className="panel-body"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-            gap: '16px',
-          }}
-        >
-          {assessments.map((pkg) => {
-            const isEditing = editingPkg?.id === pkg.id;
-            return (
-              <article
-                key={pkg.id}
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '10px',
-                  padding: '16px',
-                  backgroundColor: 'var(--bg-subtle)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '14px',
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-                    <span className={pkg.isActive ? 'badge badge-success' : 'badge badge-danger'}>
-                      {pkg.isActive ? 'Status: Dibuka' : 'Status: Ditutup'}
-                    </span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }} className="mono">
-                      {pkg.submissionCount} pengumpulan
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: '1.05rem' }}>{pkg.title}</h3>
-                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>{pkg.subtitle}</p>
-
-                  <div
-                    style={{
-                      marginTop: '4px',
-                      padding: '10px 12px',
-                      borderRadius: '8px',
-                      backgroundColor: 'var(--bg-surface)',
-                      border: '1px solid var(--border-control)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                        TOKEN UJIAN
-                      </div>
-                      <div className="mono" style={{ fontSize: '1.2rem', fontWeight: 700, letterSpacing: '0.06em' }}>
-                        {pkg.tokenCode}
-                      </div>
+        <div className="panel-body">
+          <div className="asmt-grid">
+            {assessments.map((pkg) => {
+              const isEditing = editingPkg?.id === pkg.id;
+              return (
+                <article key={pkg.id} className="asmt-card">
+                  <div className="asmt-card-body">
+                    <div className="asmt-card-head">
+                      <span className={pkg.isActive ? 'badge badge-success' : 'badge badge-danger'}>
+                        <span className="asmt-status-dot" aria-hidden="true" />
+                        {pkg.isActive ? 'Dibuka untuk Siswa' : 'Ditutup'}
+                      </span>
+                      <span className="asmt-count-pill mono">
+                        {pkg.submissionCount} pengumpulan
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-compact"
-                      onClick={() => copyToken(pkg)}
-                    >
-                      {copiedId === pkg.id ? 'Tersalin' : 'Salin Token'}
-                    </button>
-                  </div>
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '14px',
-                      flexWrap: 'wrap',
-                      fontSize: '0.82rem',
-                      color: 'var(--text-secondary)',
-                      marginTop: '4px',
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <QuestionBankIcon size={15} />
-                      <span className="mono">{pkg.questionCount}</span> butir
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <TimerClockIcon size={15} />
-                      <span className="mono">{pkg.durationMinutes}</span> menit
-                    </span>
-                    <span>
-                      Pembahasan siswa: <strong>{pkg.showExplanation ? 'Tampil' : 'Disembunyikan'}</strong>
-                    </span>
-                  </div>
+                    <div className="asmt-card-intro">
+                      <h3 className="asmt-card-title">{pkg.title}</h3>
+                      <p className="asmt-card-desc">{pkg.subtitle}</p>
+                    </div>
 
-                  {isEditing && (
-                    <div
-                      style={{
-                        marginTop: '8px',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        backgroundColor: 'var(--bg-surface)',
-                        border: '1px solid var(--border-subtle)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '10px',
-                      }}
-                    >
-                      <div className="field-group">
-                        <label className="field-label" htmlFor={`edit-token-${pkg.id}`}>
-                          Kode Token Baru
-                        </label>
-                        <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="asmt-token-box">
+                      <div>
+                        <div className="asmt-token-label">
+                          <TokenTicketIcon size={14} />
+                          <span>Token Akses Ujian</span>
+                        </div>
+                        <div className="asmt-token-code mono">{pkg.tokenCode}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() => copyToken(pkg)}
+                      >
+                        {copiedId === pkg.id ? 'Tersalin' : 'Salin Token'}
+                      </button>
+                    </div>
+
+                    <div className="asmt-meta-row">
+                      <span className="asmt-meta-item">
+                        <QuestionBankIcon size={15} />
+                        <span>
+                          <strong className="mono">{pkg.questionCount}</strong> butir
+                        </span>
+                      </span>
+                      <span className="asmt-meta-item">
+                        <TimerClockIcon size={15} />
+                        <span>
+                          <strong className="mono">{pkg.durationMinutes}</strong> menit
+                        </span>
+                      </span>
+                      <span className="asmt-meta-item">
+                        Pembahasan:{' '}
+                        <strong>{pkg.showExplanation ? 'Tampil' : 'Disembunyikan'}</strong>
+                      </span>
+                    </div>
+
+                    {isEditing && (
+                      <div
+                        style={{
+                          padding: '14px',
+                          borderRadius: '10px',
+                          backgroundColor: 'var(--bg-subtle)',
+                          border: '1px solid var(--border-subtle)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <div className="field-group">
+                          <label className="field-label" htmlFor={`edit-token-${pkg.id}`}>
+                            Kode Token Baru
+                          </label>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              id={`edit-token-${pkg.id}`}
+                              type="text"
+                              className="input-control mono"
+                              value={editingPkg.tokenCode}
+                              onChange={(e) =>
+                                setEditingPkg((prev) => ({
+                                  ...prev,
+                                  tokenCode: e.target.value.toUpperCase(),
+                                }))
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-compact"
+                              onClick={() =>
+                                setEditingPkg((prev) => ({
+                                  ...prev,
+                                  tokenCode: generateRandomToken(),
+                                }))
+                              }
+                            >
+                              Acak
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="field-group">
+                          <label className="field-label" htmlFor={`edit-dur-${pkg.id}`}>
+                            Durasi Pengerjaan (Menit)
+                          </label>
                           <input
-                            id={`edit-token-${pkg.id}`}
-                            type="text"
+                            id={`edit-dur-${pkg.id}`}
+                            type="number"
+                            min="1"
+                            max="240"
                             className="input-control mono"
-                            value={editingPkg.tokenCode}
+                            value={editingPkg.durationMinutes}
                             onChange={(e) =>
                               setEditingPkg((prev) => ({
                                 ...prev,
-                                tokenCode: e.target.value.toUpperCase(),
+                                durationMinutes: Number(e.target.value),
                               }))
                             }
                           />
+                        </div>
+
+                        <label
+                          className="clickable-option"
+                          style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={editingPkg.showExplanation}
+                            onChange={(e) =>
+                              setEditingPkg((prev) => ({
+                                ...prev,
+                                showExplanation: e.target.checked,
+                              }))
+                            }
+                          />
+                          <span>Tampilkan kunci jawaban &amp; pembahasan setelah siswa selesai</span>
+                        </label>
+
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-compact"
+                            onClick={() => setEditingPkg(null)}
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-compact"
+                            disabled={savingId === pkg.id}
                             onClick={() =>
-                              setEditingPkg((prev) => ({
-                                ...prev,
-                                tokenCode: generateRandomToken(),
-                              }))
+                              quickUpdateAssessment(pkg, {
+                                tokenCode: editingPkg.tokenCode,
+                                durationMinutes: editingPkg.durationMinutes,
+                                showExplanation: editingPkg.showExplanation,
+                              })
                             }
                           >
-                            Acak
+                            Simpan
                           </button>
                         </div>
                       </div>
+                    )}
+                  </div>
 
-                      <div className="field-group">
-                        <label className="field-label" htmlFor={`edit-dur-${pkg.id}`}>
-                          Durasi Pengerjaan (Menit)
-                        </label>
-                        <input
-                          id={`edit-dur-${pkg.id}`}
-                          type="number"
-                          min="1"
-                          max="240"
-                          className="input-control mono"
-                          value={editingPkg.durationMinutes}
-                          onChange={(e) =>
-                            setEditingPkg((prev) => ({
-                              ...prev,
-                              durationMinutes: Number(e.target.value),
-                            }))
-                          }
-                        />
-                      </div>
-
-                      <label
-                        className="clickable-option"
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem' }}
+                  <div className="asmt-card-footer">
+                    <div className="asmt-card-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-compact ${pkg.isActive ? 'btn-secondary' : 'btn-primary'}`}
+                        disabled={savingId === pkg.id}
+                        onClick={() =>
+                          quickUpdateAssessment(pkg, { isActive: !pkg.isActive })
+                        }
                       >
-                        <input
-                          type="checkbox"
-                          checked={editingPkg.showExplanation}
-                          onChange={(e) =>
-                            setEditingPkg((prev) => ({
-                              ...prev,
-                              showExplanation: e.target.checked,
-                            }))
-                          }
-                        />
-                        <span>Tampilkan kunci jawaban &amp; pembahasan setelah siswa selesai</span>
-                      </label>
-
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-compact"
-                          onClick={() => setEditingPkg(null)}
-                        >
-                          Batal
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-compact"
-                          disabled={savingId === pkg.id}
-                          onClick={() =>
-                            quickUpdateAssessment(pkg, {
-                              tokenCode: editingPkg.tokenCode,
-                              durationMinutes: editingPkg.durationMinutes,
-                              showExplanation: editingPkg.showExplanation,
-                            })
-                          }
-                        >
-                          Simpan
-                        </button>
-                      </div>
+                        {pkg.isActive ? 'Tutup Ujian' : 'Buka Ujian'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() =>
+                          setEditingPkg(
+                            isEditing
+                              ? null
+                              : {
+                                  id: pkg.id,
+                                  tokenCode: pkg.tokenCode,
+                                  durationMinutes: pkg.durationMinutes,
+                                  showExplanation: pkg.showExplanation,
+                                }
+                          )
+                        }
+                      >
+                        Atur Token &amp; Waktu
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-soft-primary btn-compact btn-push-right"
+                        onClick={() => onOpenQuestionsFor(pkg.id)}
+                      >
+                        Kelola Soal
+                      </button>
                     </div>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className={`btn btn-compact ${pkg.isActive ? 'btn-secondary' : 'btn-primary'}`}
-                    disabled={savingId === pkg.id}
-                    onClick={() =>
-                      quickUpdateAssessment(pkg, { isActive: !pkg.isActive })
-                    }
-                  >
-                    {pkg.isActive ? 'Tutup Ujian' : 'Buka Ujian'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() =>
-                      setEditingPkg(
-                        isEditing
-                          ? null
-                          : {
-                              id: pkg.id,
-                              tokenCode: pkg.tokenCode,
-                              durationMinutes: pkg.durationMinutes,
-                              showExplanation: pkg.showExplanation,
-                            }
-                      )
-                    }
-                  >
-                    Atur Token &amp; Waktu
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => onOpenQuestionsFor(pkg.id)}
-                  >
-                    Kelola Soal
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 

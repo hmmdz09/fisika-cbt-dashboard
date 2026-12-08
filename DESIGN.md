@@ -44,8 +44,7 @@ Palet dibatasi pada 2 warna inti struktural (Slate Sidebar + Indigo Header/Prima
 - **Kode TP / Info**: Light `#3730A3` di atas `#EEF2FF` (8.88:1) | Dark `#E0E7FF` di atas `#312E81` (9.27:1)
 
 ## Typography & Radius Scale
-- **Primary Sans**: `'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif`
-- **Tabular Mono**: `'IBM Plex Mono', Consolas, ui-monospace, monospace` dengan `font-variant-numeric: tabular-nums`
+- **Primary & Tabular Sans-Serif**: `'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif` dengan `font-variant-numeric: tabular-nums` pada angka skor, waktu, token, dan kode TP/IKTP (tanpa font monospace agar bersih dari tampilan terminal generik).
 - **Border Radius System**:
   - `6px`: Input, tombol aksi, lencana kode TP/status, kotak nomor soal
   - `10px`: Kartu kontainer data, tabel, lembar soal
@@ -55,7 +54,7 @@ Palet dibatasi pada 2 warna inti struktural (Slate Sidebar + Indigo Header/Prima
 - **Mengapa tema halaman awal biru kobalt dan amber ini**: Mengadopsi referensi visual split-panel biru kobalt dengan bidang lengkung dan tombol CTA amber yang diminta pengguna untuk halaman awal tanpa mengubah tata letak 2 kolom, dengan teks gelap `#0F172A` di atas tombol amber `#F59E0B` (8.31:1) serta putih di atas biru `#0064CC`-`#003482` (>= 5.5:1) agar memenuhi WCAG AA.
 - **Mengapa warna dashboard guru ini**: Mengadopsi kombinasi sidebar slate gelap (`#1E2433`) dan pita header indigo solid (`#4F39F6`) dari referensi Dash UI pilihan pengguna dengan rasio kontras teks putih >= 6.46:1 di kedua tema.
 - **Mengapa tata letak ini**: Memisahkan dashboard kontrol guru berbasis sidebar dari lembar pengerjaan CBT siswa dua kolom agar guru cepat memindai ketuntasan kelas dan siswa tetap fokus membaca soal Fisika.
-- **Mengapa tipografi ini**: Plus Jakarta Sans menjaga keterbacaan soal cerita Fisika berbahasa Indonesia yang padat, sedangkan IBM Plex Mono menyelaraskan digit timer, token ujian, kode TP, dan satuan pengukuran listrik.
+- **Mengapa tipografi ini**: DM Sans memberikan keterbacaan sans-serif yang bersih dan manusiawi untuk naskah soal cerita Fisika berbahasa Indonesia, disertai angka tabular sans-serif untuk timer, token, kode TP, dan data pengukuran.
 - **Mengapa skala spasi ini**: Menggunakan skala ruang responsif (`16px` di ponsel, `24px-32px` di desktop) dengan target sentuh minimal `44x44px` agar pilihan jawaban A-E tidak salah ketuk di layar ponsel siswa.
 - **Mengapa kartu dan bayangan ini**: Bayangan tipis hanya diberikan pada baris kartu ringkasan yang menumpuk di atas pita header indigo serta jendela modal sebagai penanda elevasi nyata, sementara kartu reguler cukup dibatasi garis tepi tegas.
 - **Mengapa aset visual ini**: Hanya memakai diagram rangkaian serta alat ukur asli dari dokumen soal Fisika pengguna dan avatar inisial nama pengguna nyata tanpa ilustrasi stok maupun angka statistik rekaan.

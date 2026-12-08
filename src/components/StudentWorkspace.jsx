@@ -246,11 +246,7 @@ export function StudentWorkspace({
 
             <section
               aria-label="Daftar paket asesmen"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: '18px',
-              }}
+              className="asmt-grid"
             >
               {assessments.map((asmt) => {
                 const completedSub = submissions.find((s) => s.assessmentId === asmt.id);
@@ -259,12 +255,11 @@ export function StudentWorkspace({
                 return (
                   <article
                     key={asmt.id}
-                    className="panel-card gsap-student-card"
-                    style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+                    className="asmt-card gsap-student-card"
                   >
-                    <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                        <span className="badge badge-info mono">
+                    <div className="asmt-card-body">
+                      <div className="asmt-card-head">
+                        <span className="badge badge-info">
                           {asmt.assessmentType === 'sumatif'
                             ? 'Asesmen Sumatif'
                             : asmt.assessmentType === 'diagnostik'
@@ -278,55 +273,41 @@ export function StudentWorkspace({
                             <CheckMarkIcon /> Selesai Dikerjakan
                           </span>
                         ) : isUnlocked ? (
-                          <span className="badge badge-success">Token Terbuka</span>
+                          <span className="badge badge-success">
+                            <span className="asmt-status-dot" aria-hidden="true" /> Token Terbuka
+                          </span>
                         ) : (
                           <span className="badge badge-warning">Butuh Token</span>
                         )}
                       </div>
 
-                      <h2 style={{ fontSize: '1.125rem' }}>{asmt.title}</h2>
-                      <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-                        {asmt.subtitle}
-                      </p>
+                      <div className="asmt-card-intro">
+                        <h2 className="asmt-card-title">{asmt.title}</h2>
+                        <p className="asmt-card-desc">{asmt.subtitle}</p>
+                      </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: '14px',
-                          fontSize: '0.825rem',
-                          color: 'var(--text-secondary)',
-                          marginTop: '4px',
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <div className="asmt-meta-row">
+                        <span className="asmt-meta-item">
                           <QuestionBankIcon size={15} />
-                          <span className="mono">{asmt.questionCount}</span> butir
+                          <span>
+                            <strong className="mono">{asmt.questionCount}</strong> butir
+                          </span>
                         </span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span className="asmt-meta-item">
                           <TimerClockIcon size={15} />
-                          <span className="mono">{asmt.durationMinutes}</span> menit
+                          <span>
+                            <strong className="mono">{asmt.durationMinutes}</strong> menit
+                          </span>
                         </span>
                       </div>
 
                       {completedSub && (
-                        <div
-                          style={{
-                            marginTop: '8px',
-                            padding: '10px 12px',
-                            borderRadius: '8px',
-                            backgroundColor: 'var(--bg-subtle)',
-                            border: '1px solid var(--border-subtle)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '8px',
-                          }}
-                        >
+                        <div className="asmt-token-box">
                           <div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                               {asmt.assessmentType === 'diagnostik' ? 'Nilai Kognitif' : 'Nilai diperoleh'}
                             </div>
-                            <div className="mono" style={{ fontWeight: 700, fontSize: '1.2rem' }}>
+                            <div className="mono" style={{ fontWeight: 700, fontSize: '1.25rem' }}>
                               {asmt.assessmentType === 'diagnostik_non_kognitif'
                                 ? `${completedSub.score} / ${completedSub.maxScore}`
                                 : completedSub.percentage}
@@ -344,13 +325,7 @@ export function StudentWorkspace({
                       )}
                     </div>
 
-                    <div
-                      style={{
-                        padding: '14px 20px',
-                        borderTop: '1px solid var(--border-subtle)',
-                        backgroundColor: 'var(--bg-subtle)',
-                      }}
-                    >
+                    <div className="asmt-card-footer">
                       {completedSub ? (
                         <button
                           type="button"
@@ -374,7 +349,7 @@ export function StudentWorkspace({
                           Mulai Kerjakan ({asmt.durationMinutes} Menit)
                         </button>
                       ) : (
-                        <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                        <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', textAlign: 'center', width: '100%' }}>
                           Masukkan kode token paket ini pada kolom di atas untuk membuka soal.
                         </p>
                       )}

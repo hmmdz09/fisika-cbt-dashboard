@@ -1,8 +1,9 @@
-import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { Pool } from 'pg';
 import {
   DIAGNOSTIK_KOGNITIF_QUESTIONS,
   DIAGNOSTIK_NON_KOGNITIF_QUESTIONS,
@@ -10,14 +11,99 @@ import {
 import { SUMATIF_QUESTIONS } from './seedSumatif.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const POSTGRES_URL =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.NEON_DATABASE_URL ||
+  '';
 
-const DB_PATH = path.join(DATA_DIR, 'fisika_cbt.sqlite');
-export const db = new DatabaseSync(DB_PATH);
+export const DB_DRIVER = POSTGRES_URL ? 'postgres' : 'sqlite';
 
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
+let pgPool = null;
+let sqliteDb = null;
+let initPromise = null;
+
+function toSqliteQuery(sql, params = []) {
+  const bound = [];
+  const converted = sql.replace(/\$(\d+)/g, (_, idxStr) => {
+    const val = params[Number(idxStr) - 1];
+    if (val === undefined) bound.push(null);
+    else if (typeof val === 'boolean') bound.push(val ? 1 : 0);
+    else bound.push(val);
+    return '?';
+  });
+  return { sql: converted, params: bound };
+}
+
+function normalizePgParams(params = []) {
+  return params.map((v) => (v === undefined ? null : v));
+}
+
+async function getBackend() {
+  if (DB_DRIVER === 'postgres') {
+    if (!pgPool) {
+      const isLocal =
+        POSTGRES_URL.includes('localhost') || POSTGRES_URL.includes('127.0.0.1');
+      pgPool = new Pool({
+        connectionString: POSTGRES_URL,
+        max: 5,
+        idleTimeoutMillis: 15000,
+        connectionTimeoutMillis: 10000,
+        ssl: isLocal ? false : { rejectUnauthorized: false },
+      });
+    }
+    return { kind: 'postgres', pool: pgPool };
+  }
+
+  if (!sqliteDb) {
+    const { DatabaseSync } = await import('node:sqlite');
+    const dataDir = path.join(__dirname, 'data');
+    fs.mkdirSync(dataDir, { recursive: true });
+    const dbPath = path.join(dataDir, 'fisika_cbt.sqlite');
+    sqliteDb = new DatabaseSync(dbPath);
+    sqliteDb.exec('PRAGMA journal_mode = WAL;');
+    sqliteDb.exec('PRAGMA foreign_keys = ON;');
+  }
+  return { kind: 'sqlite', db: sqliteDb };
+}
+
+export async function queryAll(sql, params = []) {
+  const backend = await getBackend();
+  if (backend.kind === 'postgres') {
+    const res = await backend.pool.query(sql, normalizePgParams(params));
+    return res.rows;
+  }
+  const q = toSqliteQuery(sql, params);
+  return backend.db.prepare(q.sql).all(...q.params);
+}
+
+export async function queryOne(sql, params = []) {
+  const rows = await queryAll(sql, params);
+  return rows[0] || null;
+}
+
+export async function execute(sql, params = []) {
+  const backend = await getBackend();
+  if (backend.kind === 'postgres') {
+    const res = await backend.pool.query(sql, normalizePgParams(params));
+    return { rowCount: res.rowCount || 0 };
+  }
+  const q = toSqliteQuery(sql, params);
+  const info = backend.db.prepare(q.sql).run(...q.params);
+  return { rowCount: Number(info.changes || 0) };
+}
+
+export async function insertRow(sql, params = []) {
+  const backend = await getBackend();
+  if (backend.kind === 'postgres') {
+    const pgSql = /\breturning\b/i.test(sql) ? sql : `${sql.trim()} RETURNING id`;
+    const res = await backend.pool.query(pgSql, normalizePgParams(params));
+    return Number(res.rows[0]?.id || 0);
+  }
+  const q = toSqliteQuery(sql, params);
+  const info = backend.db.prepare(q.sql).run(...q.params);
+  return Number(info.lastInsertRowid || 0);
+}
 
 export function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
@@ -38,7 +124,104 @@ export function createSessionToken() {
   return randomBytes(32).toString('hex');
 }
 
-function initializeSchema() {
+async function runSchemaAndSeedPostgres(pool) {
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock(748291)');
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS teachers (
+        id SERIAL PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        display_name TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        role TEXT NOT NULL,
+        user_id INTEGER,
+        payload_json TEXT,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS assessments (
+        id SERIAL PRIMARY KEY,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT NOT NULL,
+        assessment_type TEXT NOT NULL,
+        duration_minutes INTEGER NOT NULL,
+        token_code TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        show_explanation INTEGER NOT NULL DEFAULT 1,
+        instructions TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS questions (
+        id SERIAL PRIMARY KEY,
+        assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+        order_index INTEGER NOT NULL,
+        tp_code TEXT NOT NULL,
+        iktp_code TEXT NOT NULL,
+        cognitive_level TEXT NOT NULL,
+        question_type TEXT NOT NULL DEFAULT 'mcq',
+        prompt TEXT NOT NULL,
+        table_json TEXT,
+        images_json TEXT,
+        options_json TEXT NOT NULL,
+        correct_key TEXT,
+        explanation TEXT,
+        misconceptions_json TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS submissions (
+        id SERIAL PRIMARY KEY,
+        assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+        student_name TEXT NOT NULL,
+        student_nis TEXT NOT NULL,
+        student_class TEXT NOT NULL,
+        answers_json TEXT NOT NULL,
+        score DOUBLE PRECISION NOT NULL,
+        max_score DOUBLE PRECISION NOT NULL,
+        percentage DOUBLE PRECISION NOT NULL,
+        category TEXT NOT NULL,
+        duration_seconds INTEGER NOT NULL DEFAULT 0,
+        result_json TEXT NOT NULL,
+        submitted_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS uploaded_images (
+        filename TEXT PRIMARY KEY,
+        mime_type TEXT NOT NULL,
+        data BYTEA NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+
+    await seedDefaultsWithRunner({
+      queryOne: async (sql, params) => (await client.query(sql, params)).rows[0] || null,
+      execute: async (sql, params) => client.query(sql, params),
+      insertRow: async (sql, params) => {
+        const res = await client.query(`${sql.trim()} RETURNING id`, params);
+        return Number(res.rows[0]?.id || 0);
+      },
+    });
+  } finally {
+    await client.query('SELECT pg_advisory_unlock(748291)').catch(() => {});
+    client.release();
+  }
+}
+
+async function runSchemaAndSeedSqlite(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
@@ -108,10 +291,33 @@ function initializeSchema() {
       result_json TEXT NOT NULL,
       submitted_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS uploaded_images (
+      filename TEXT PRIMARY KEY,
+      mime_type TEXT NOT NULL,
+      data BLOB NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
+
+  await seedDefaultsWithRunner({
+    queryOne: async (sql, params) => {
+      const q = toSqliteQuery(sql, params);
+      return db.prepare(q.sql).get(...q.params) || null;
+    },
+    execute: async (sql, params) => {
+      const q = toSqliteQuery(sql, params);
+      db.prepare(q.sql).run(...q.params);
+    },
+    insertRow: async (sql, params) => {
+      const q = toSqliteQuery(sql, params);
+      const info = db.prepare(q.sql).run(...q.params);
+      return Number(info.lastInsertRowid || 0);
+    },
+  });
 }
 
-function seedDefaults() {
+async function seedDefaultsWithRunner(runner) {
   const now = new Date().toISOString();
 
   const defaultSettings = {
@@ -128,43 +334,25 @@ function seedDefaults() {
     },
   };
 
-  const getSetting = db.prepare('SELECT key FROM settings WHERE key = ?');
-  const insertSetting = db.prepare(
-    'INSERT INTO settings (key, value_json) VALUES (?, ?)'
-  );
   for (const [key, val] of Object.entries(defaultSettings)) {
-    if (!getSetting.get(key)) {
-      insertSetting.run(key, JSON.stringify(val));
-    }
+    await runner.execute(
+      `INSERT INTO settings (key, value_json) VALUES ($1, $2)
+       ON CONFLICT (key) DO NOTHING`,
+      [key, JSON.stringify(val)]
+    );
   }
 
-  const teacherCount = db.prepare('SELECT COUNT(*) AS cnt FROM teachers').get().cnt;
-  if (teacherCount === 0) {
-    db.prepare(
-      'INSERT INTO teachers (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)'
-    ).run('guru', 'Guru Fisika', hashPassword('fisika123'), now);
+  const teacherRow = await runner.queryOne('SELECT COUNT(*) AS cnt FROM teachers');
+  if (Number(teacherRow?.cnt || 0) === 0) {
+    await runner.execute(
+      `INSERT INTO teachers (username, display_name, password_hash, created_at)
+       VALUES ($1, $2, $3, $4)`,
+      ['guru', 'Guru Fisika', hashPassword('fisika123'), now]
+    );
   }
 
-  const assessmentCount = db
-    .prepare('SELECT COUNT(*) AS cnt FROM assessments')
-    .get().cnt;
-
-  if (assessmentCount === 0) {
-    const insertAssessment = db.prepare(`
-      INSERT INTO assessments (
-        slug, title, subtitle, assessment_type, duration_minutes,
-        token_code, is_active, show_explanation, instructions, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    const insertQuestion = db.prepare(`
-      INSERT INTO questions (
-        assessment_id, order_index, tp_code, iktp_code, cognitive_level,
-        question_type, prompt, table_json, images_json, options_json,
-        correct_key, explanation, misconceptions_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
+  const asmtRow = await runner.queryOne('SELECT COUNT(*) AS cnt FROM assessments');
+  if (Number(asmtRow?.cnt || 0) === 0) {
     const seedPackages = [
       {
         slug: 'diagnostik-kognitif',
@@ -208,46 +396,72 @@ function seedDefaults() {
     ];
 
     for (const pkg of seedPackages) {
-      const res = insertAssessment.run(
-        pkg.slug,
-        pkg.title,
-        pkg.subtitle,
-        pkg.assessmentType,
-        pkg.durationMinutes,
-        pkg.tokenCode,
-        pkg.isActive,
-        pkg.showExplanation,
-        pkg.instructions,
-        now
+      const assessmentId = await runner.insertRow(
+        `INSERT INTO assessments (
+          slug, title, subtitle, assessment_type, duration_minutes,
+          token_code, is_active, show_explanation, instructions, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          pkg.slug,
+          pkg.title,
+          pkg.subtitle,
+          pkg.assessmentType,
+          pkg.durationMinutes,
+          pkg.tokenCode,
+          pkg.isActive,
+          pkg.showExplanation,
+          pkg.instructions,
+          now,
+        ]
       );
-      const assessmentId = Number(res.lastInsertRowid);
 
       for (const q of pkg.questions) {
-        insertQuestion.run(
-          assessmentId,
-          q.orderIndex,
-          q.tpCode,
-          q.iktpCode,
-          q.cognitiveLevel,
-          q.questionType || 'mcq',
-          q.prompt,
-          q.tableData ? JSON.stringify(q.tableData) : null,
-          q.images ? JSON.stringify(q.images) : null,
-          JSON.stringify(q.options),
-          q.correctKey || null,
-          q.explanation || '',
-          JSON.stringify(q.misconceptions || {})
+        await runner.execute(
+          `INSERT INTO questions (
+            assessment_id, order_index, tp_code, iktp_code, cognitive_level,
+            question_type, prompt, table_json, images_json, options_json,
+            correct_key, explanation, misconceptions_json
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+          [
+            assessmentId,
+            q.orderIndex,
+            q.tpCode,
+            q.iktpCode,
+            q.cognitiveLevel,
+            q.questionType || 'mcq',
+            q.prompt,
+            q.tableData ? JSON.stringify(q.tableData) : null,
+            q.images ? JSON.stringify(q.images) : null,
+            JSON.stringify(q.options),
+            q.correctKey || null,
+            q.explanation || '',
+            JSON.stringify(q.misconceptions || {}),
+          ]
         );
       }
     }
   }
 }
 
-initializeSchema();
-seedDefaults();
+export async function ensureDbReady() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const backend = await getBackend();
+      if (backend.kind === 'postgres') {
+        await runSchemaAndSeedPostgres(backend.pool);
+      } else {
+        await runSchemaAndSeedSqlite(backend.db);
+      }
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
-export function getAllSettings() {
-  const rows = db.prepare('SELECT key, value_json FROM settings').all();
+export async function getAllSettings() {
+  const rows = await queryAll('SELECT key, value_json FROM settings');
   const out = {};
   for (const row of rows) {
     try {
@@ -259,18 +473,19 @@ export function getAllSettings() {
   return out;
 }
 
-export function saveSetting(key, value) {
-  db.prepare(
-    `INSERT INTO settings (key, value_json) VALUES (?, ?)
-     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`
-  ).run(key, JSON.stringify(value));
+export async function saveSetting(key, value) {
+  await execute(
+    `INSERT INTO settings (key, value_json) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json`,
+    [key, JSON.stringify(value)]
+  );
 }
 
 export function parseQuestionRow(row, includeSecrets = false) {
   const base = {
-    id: row.id,
-    assessment_id: row.assessment_id,
-    order_index: row.order_index,
+    id: Number(row.id),
+    assessment_id: Number(row.assessment_id),
+    order_index: Number(row.order_index),
     tp_code: row.tp_code,
     iktp_code: row.iktp_code,
     cognitive_level: row.cognitive_level,

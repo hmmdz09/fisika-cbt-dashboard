@@ -1,6 +1,6 @@
 # FisikaCBT: Sistem CBT & Dashboard Analitik Fisika Fase F
 
-Aplikasi web Computer-Based Test (CBT) dan dashboard pengelolaan asesmen untuk Guru serta Siswa pada mata pelajaran **Fisika SMA Fase F (Topik: Rangkaian Listrik)**.
+Aplikasi web Computer-Based Test (CBT) dan dashboard pengelolaan asesmen untuk Guru serta Siswa pada mata pelajaran **Fisika SMA Fase F (Topik: Rangkaian Listrik)**, siap dijalankan lokal maupun di-deploy ke **Vercel + Neon (PostgreSQL)**.
 
 ## Fitur Utama
 1. **Tiga Paket Asesmen Siap Pakai (Sesuai Instrumen PDF)**:
@@ -11,27 +11,33 @@ Aplikasi web Computer-Based Test (CBT) dan dashboard pengelolaan asesmen untuk G
    - Kontrol pembukaan/penutupan paket ujian, ubah/acak kode token, atur durasi menit, dan atur visibilitas pembahasan.
    - Rekap nilai real-time dengan filter paket/kelas, modal rincian lembar jawaban siswa, reset pengerjaan ulang, dan unduh CSV.
    - Analitik pedagogis: deteksi otomatis prasyarat TP di bawah 60% untuk mini-lesson klasikal, tabel miskonsepsi terbanyak, sebaran level KKTP per TP, dan rekap profil non-kognitif.
-   - Bank soal interaktif: tambah/edit/hapus soal, unggah gambar skema rangkaian baru, perbarui kunci jawaban, dan fitur **Hitung Ulang Nilai Siswa**.
+   - Bank soal interaktif: tambah/edit/hapus soal, unggah gambar skema rangkaian baru (tersimpan langsung di database agar aman di Vercel), perbarui kunci jawaban, dan fitur **Hitung Ulang Nilai Siswa**.
    - Pengaturan nama website, daftar kelas aktif, batas kategori nilai, mode Terang/Gelap, serta akun dan kata sandi guru.
 
-## Cara Menjalankan
-Pastikan **Node.js v22.5+ / v24+** terpasang (menggunakan modul bawaan `node:sqlite`).
+## Deploy ke Vercel + Neon (Online 24 Jam)
+1. Buat database baru di **Neon** (<https://neon.tech>) lalu salin **Connection String** (`postgresql://...`).
+2. Masuk ke **Vercel** (<https://vercel.com>), klik **Add New Project**, lalu pilih repositori GitHub `hmmdz09/fisika-cbt-dashboard`.
+3. Pada bagian **Environment Variables** di Vercel, tambahkan:
+   - `DATABASE_URL` = *(tempel connection string dari Neon)*
+   *(Atau jika memakai integrasi Neon langsung dari Vercel Marketplace, variabel `DATABASE_URL` / `POSTGRES_URL` otomatis terisi.)*
+4. Klik **Deploy**. Saat permintaan API pertama masuk, aplikasi otomatis membuat seluruh tabel PostgreSQL dan mengisi 54 butir soal serta akun guru awal.
+
+## Menjalankan di Laptop (Pengembangan / Lokal)
+Jika `DATABASE_URL` tidak diisi, server otomatis memakai SQLite lokal (`server/data/fisika_cbt.sqlite`, membutuhkan Node.js v22.5+). Jika `DATABASE_URL` diisi, server lokal terhubung langsung ke Neon PostgreSQL.
 
 ```powershell
 # 1. Masuk ke folder proyek
 cd C:\Users\hamdi\.gemini\antigravity\scratch\fisika-cbt-dashboard
 
-# 2. Mode pengembangan (API port 3001 + Vite HMR port 5173)
-npm run dev
+# 2. Pasang dependensi
+npm install
 
-# 3. Mode produksi satu port (build frontend lalu jalankan di http://localhost:3001)
+# 3. Build frontend dan jalankan di http://localhost:3001
 npm run build
 npm start
 ```
 
-Untuk akses lintas perangkat (HP/laptop siswa di jaringan Wi-Fi atau hotspot yang sama), buka alamat IP lokal komputer guru pada port `3001` (misal `http://192.168.1.10:3001`).
-
 ## Akses Awal Guru
 - **Username**: `guru`
 - **Kata Sandi**: `fisika123`
-(Segera ubah melalui menu **Pengaturan Web -> Profil & Keamanan Akun Guru** saat digunakan di kelas.)
+(Segera ubah melalui menu **Pengaturan Web -> Profil & Keamanan Akun Guru** setelah deploy.)

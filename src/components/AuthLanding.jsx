@@ -74,7 +74,7 @@ export function AuthLanding({ bootstrap, theme, onToggleTheme, onAuthenticated }
   }, [roleTab]);
 
   const appName = bootstrap?.settings?.appName || 'FisikaCBT';
-  const schoolName = bootstrap?.settings?.schoolName || 'Laboratorium Evaluasi Fisika';
+  const schoolName = bootstrap?.settings?.schoolName || 'Evaluasi Pembelajaran Fisika';
   const subjectLabel = bootstrap?.settings?.subjectLabel || 'Fisika Fase F: Rangkaian Listrik';
   const assessments = bootstrap?.assessments || [];
 

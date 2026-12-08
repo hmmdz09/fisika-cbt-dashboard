@@ -327,7 +327,7 @@ async function seedDefaultsWithRunner(runner) {
 
   const defaultSettings = {
     appName: 'FisikaCBT',
-    schoolName: 'SMA Fase F - Laboratorium Evaluasi Fisika',
+    schoolName: 'SMA Fase F - Evaluasi Pembelajaran Fisika',
     subjectLabel: 'Fisika Fase F: Rangkaian Listrik',
     classes: ['XI Fisika 1', 'XI Fisika 2', 'XI Fisika 3', 'XII Fisika 1'],
     readyThreshold: 75,
@@ -344,6 +344,20 @@ async function seedDefaultsWithRunner(runner) {
       `INSERT INTO settings (key, value_json) VALUES ($1, $2)
        ON CONFLICT (key) DO NOTHING`,
       [key, JSON.stringify(val)]
+    );
+  }
+
+  const existingSchool = await runner.queryOne(
+    'SELECT value_json FROM settings WHERE key = $1',
+    ['schoolName']
+  );
+  if (
+    existingSchool &&
+    existingSchool.value_json === JSON.stringify('SMA Fase F - Laboratorium Evaluasi Fisika')
+  ) {
+    await runner.execute(
+      'UPDATE settings SET value_json = $1 WHERE key = $2',
+      [JSON.stringify('SMA Fase F - Evaluasi Pembelajaran Fisika'), 'schoolName']
     );
   }
 

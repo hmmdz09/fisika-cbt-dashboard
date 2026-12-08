@@ -144,7 +144,7 @@ export function TeacherDashboard({
   }
 
   const appName = bootstrap?.settings?.appName || 'FisikaCBT';
-  const schoolName = bootstrap?.settings?.schoolName || 'Laboratorium Evaluasi Fisika';
+  const schoolName = bootstrap?.settings?.schoolName || 'Evaluasi Pembelajaran Fisika';
   const currentNav = NAV_ITEMS.find((n) => n.key === activeTab) || NAV_ITEMS[0];
 
   return (

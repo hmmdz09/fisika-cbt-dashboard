@@ -127,7 +127,8 @@ export function createSessionToken() {
 async function runSchemaAndSeedPostgres(pool) {
   const client = await pool.connect();
   try {
-    await client.query('SELECT pg_advisory_lock(748291)');
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(748291)');
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS settings (
@@ -215,8 +216,12 @@ async function runSchemaAndSeedPostgres(pool) {
         return Number(res.rows[0]?.id || 0);
       },
     });
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
   } finally {
-    await client.query('SELECT pg_advisory_unlock(748291)').catch(() => {});
     client.release();
   }
 }
